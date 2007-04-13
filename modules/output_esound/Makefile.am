@@ -4,7 +4,8 @@
 ## see COPYING and AUTHORS files in distribution or http://www.mpg123.org
 ## initially written by Nicholas J. Humfrey
 
-output_esound_la_SOURCES = audio_esd.c
+pkglib_LTLIBRARIES = output_esound.la
+output_esound_la_SOURCES = esound.c
 output_esound_la_CFLAGS  = @ESOUND_CFLAGS@
 output_esound_la_LDFLAGS = -module -avoid-version @ESOUND_LDFLAGS@
 output_esound_la_LIBADD  = @ESOUND_LIBS@
