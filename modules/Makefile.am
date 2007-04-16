@@ -11,6 +11,8 @@ DIST_SUBDIRS = \
 	output_dummy \
 	output_esound \
 	output_jack \
+	output_nas \
 	output_oss \
 	output_portaudio \
+	output_pulse \
 	output_sdl
