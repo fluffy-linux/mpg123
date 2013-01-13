@@ -13,6 +13,7 @@ INCLUDES = $(LTDLINCL) -I$(top_builddir)/src/libmpg123 -I$(top_srcdir)/src/libmp
 mpg123_DEPENDENCIES = @OUTPUT_OBJ@ @MODULE_OBJ@ libmpg123/libmpg123.la
 
 SUBDIRS = output libmpg123
+# libout123
 EXTRA_DIST = legacy_module.c module.c sfifo.c sfifo.h
 
 
