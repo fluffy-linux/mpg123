@@ -8,12 +8,12 @@ dnl Require autoconf version >= 2.57
 AC_PREREQ(2.57)
 
 dnl ############# Initialisation
-AC_INIT([mpg123], [1.25.14], [maintainer@mpg123.org])
+AC_INIT([mpg123], [1.25.15], [maintainer@mpg123.org])
 dnl Increment API_VERSION when the API gets changes (new functions).
 
 dnl libmpg123
 API_VERSION=44
-LIB_PATCHLEVEL=11
+LIB_PATCHLEVEL=12
 
 dnl libout123
 OUTAPI_VERSION=2
