@@ -1,3 +1,7 @@
+(1.25.14)
+-------
+- libmpg123: Backport part2_3_length regression fix (bug 312).
+
 1.25.13
 -------
 
