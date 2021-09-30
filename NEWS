@@ -1,3 +1,7 @@
+(1.26.9)
+------
+- libout123: fix reporting of device property flags for buffer
+
 (1.26.8)
 ------
 - mpg123: Keep default output encoding of s16 for raw and file outputs
