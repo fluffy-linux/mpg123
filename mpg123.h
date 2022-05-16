@@ -127,6 +127,7 @@ struct frame {
     int copyright;
     int original;
     int emphasis;
+    int frameNum;
 };
 
 struct flags {
@@ -156,7 +157,7 @@ extern char *httpauth;
 
 /* ------ Declarations from "common.c" ------ */
 
-extern void audio_flush(int, struct audio_info_struct *);
+extern void audio_flush(int, struct audio_info_struct *, struct frame *fr);
 extern void (*catchsignal(int signum, void(*handler)()))();
 
 extern void print_header(struct frame *);
@@ -170,6 +171,7 @@ extern unsigned int   getbits(int);
 extern unsigned int   getbits_fast(int);
 
 extern void set_pointer(long);
+int size_stream(void);
 
 extern unsigned char *pcm_sample;
 extern int pcm_point;
@@ -210,13 +212,14 @@ struct III_sideinfo
   } ch[2];
 };
 
-extern void open_stream(char *,int fd);
+extern int open_stream(char *,int fd);
 extern void close_stream(void);
 extern long tell_stream(void);
 extern void read_frame_init (void);
 extern int read_frame(struct frame *fr);
 extern int back_frame(struct frame *fr,int num);
-extern void play_frame(int init,struct frame *fr);
+extern int forward_frame(struct frame *fr,int num);
+extern int play_frame(int init,struct frame *fr);
 extern int do_layer3(struct frame *fr,int,struct audio_info_struct *);
 extern int do_layer2(struct frame *fr,int,struct audio_info_struct *);
 extern int do_layer1(struct frame *fr,int,struct audio_info_struct *);

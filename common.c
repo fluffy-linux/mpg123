@@ -47,7 +47,7 @@ struct ibuf ibufs[2];
 struct ibuf *cibuf;
 int ibufnum=0;
 
-unsigned char *pcm_sample;
+unsigned char *pcm_sample = NULL;
 int pcm_point = 0;
 int audiobufsize = AUDIOBUFSIZE;
 
@@ -75,7 +75,7 @@ int playlimit;
 static FILE *filept;
 static int filept_opened;
 
-static void get_II_stuff(struct frame *fr)
+void get_II_stuff(struct frame *fr)
 {
   static int translate[3][2][16] = 
    { { { 0,2,2,2,2,2,2,0,0,0,1,1,1,1,1,0 } ,
@@ -89,7 +89,6 @@ static void get_II_stuff(struct frame *fr)
   static struct al_table *tables[5] = 
        { alloc_0, alloc_1, alloc_2, alloc_3 , alloc_4 };
   static int sblims[5] = { 27 , 30 , 8, 12 , 30 };
-
   if(fr->lsf)
     table = 4;
   else
@@ -100,18 +99,32 @@ static void get_II_stuff(struct frame *fr)
   fr->II_sblimit = sblim;
 }
 
-void audio_flush(int outmode, struct audio_info_struct *ai)
+extern int audio_play_samples(struct audio_info_struct *,unsigned char *,int, struct frame *);
+
+int trashfirstbuffer;
+
+void audio_flush(int outmode, struct audio_info_struct *ai, struct frame *fr)
 {
+  if(trashfirstbuffer)
+  {
+     trashfirstbuffer = FALSE;
+     pcm_point = 0;
+     return;
+  }
+
   if (pcm_point) {
     switch (outmode) {
       case DECODE_STDOUT:
         write (1, pcm_sample, pcm_point);
         break;
       case DECODE_AUDIO:
-        audio_play_samples (ai, pcm_sample, pcm_point);
+        audio_play_samples (ai, pcm_sample, pcm_point, fr);
         break;
       case DECODE_BUFFER:
         write (buffer_fd[1], pcm_sample, pcm_point);
+        break;
+      case DECODE_WAVFILE:
+        wav_write(ai,pcm_sample, pcm_point);
         break;
     }
     pcm_point = 0;
@@ -139,7 +152,7 @@ static unsigned long firsthead=0;
 void read_frame_init (void)
 {
 	oldhead = 0;
-	firsthead = 0;
+   firsthead = 0;
 }
 
 #define HDRCMPMASK 0xfffffd00
@@ -148,48 +161,98 @@ void read_frame_init (void)
 #endif
 
 /* 
- * HACK,HACK,HACK 
+ * HACK,HACK,HACK...
  * step back <num> frames 
  */
 int back_frame(struct frame *fr,int num)
 {
-	long bytes;
-	unsigned char buf[4];
+   unsigned char buf[4];
 	unsigned long newhead;
+   int donenum = 0;
 
-	if(!firsthead)
-		return 0;
+   /* fsize + 5 seems to give best approximate - Samuel */
+   if(fseek(filept,-((fsize+5)*(num+2)),SEEK_CUR) < 0)
+   {
+      donenum = ftell(filept)/(fsize+4) + 1;
+      rewind(filept);
+   }
+   else
+      donenum = num + 2;
 
-	bytes = (fsize+8)*(num+2);
+   if(fread(buf,1,4,filept) != 4)
+      return donenum;
 
-	if(fseek(filept,-bytes,SEEK_CUR) < 0)
-		return -1;
-
-	if(fread(buf,1,4,filept) != 4)
-		return -1;
-
-	newhead = (buf[0]<<24) + (buf[1]<<16) + (buf[2]<<8) + buf[3];
-	
+   newhead = ((unsigned long) buf[0] << 24) |
+             ((unsigned long) buf[1] << 16) |
+             ((unsigned long) buf[2] << 8)  |
+              (unsigned long) buf[3];
+   
 	while( (newhead & HDRCMPMASK) != (firsthead & HDRCMPMASK) ) {
-		if(fread(buf,1,1,filept) != 1)
-			return -1;
+      if(fread(buf,1,1,filept) != 1)
+         return donenum;
 		newhead <<= 8;
 		newhead |= buf[0];
 		newhead &= 0xffffffff;
 	}
 
 	if( fseek(filept,-4,SEEK_CUR) < 0)
-		return -1;
-	
-	read_frame(fr);
-	read_frame(fr);
+      return donenum;
 
-	if(fr->lay == 3) {
+   read_frame(fr);
+   read_frame(fr);
+   donenum -= 2;
+
+   if(fr->lay == 3)
 		set_pointer(512);
+
+   return donenum;
+}
+
+/*
+ * HACK,HACK,HACK...
+ * step forward <num> frames
+ */
+int forward_frame(struct frame *fr,int num)
+{
+   unsigned char buf[4];
+	unsigned long newhead;
+   int donenum = 0;
+
+   /* fsize + 3 seems to give best approximate - Samuel */
+   if(fseek(filept,((fsize+3)*(num-2)),SEEK_CUR) < 0)
+      return donenum;
+   else
+      donenum = num-2;
+
+   if(fread(buf,1,4,filept) != 4)
+      return donenum;
+
+   newhead = ((unsigned long) buf[0] << 24) |
+             ((unsigned long) buf[1] << 16) |
+             ((unsigned long) buf[2] << 8)  |
+              (unsigned long) buf[3];
+
+	while( (newhead & HDRCMPMASK) != (firsthead & HDRCMPMASK) ) {
+		if(fread(buf,1,1,filept) != 1)
+         return donenum;
+		newhead <<= 8;
+		newhead |= buf[0];
+		newhead &= 0xffffffff;
 	}
 
-	return 0;
+	if( fseek(filept,-4,SEEK_CUR) < 0)
+      return donenum;
+
+   read_frame(fr);
+   read_frame(fr);
+   donenum += 2;
+
+   if(fr->lay == 3)
+      set_pointer(512);
+
+   return donenum;
 }
+
 
 int head_read(unsigned char *hbuf,unsigned long *newhead)
 {
@@ -271,16 +334,20 @@ init_resync:
 			fread(buf,1,68,filept);
 			goto read_again;
 		}
-		/* search in 32 bit steps through the first 2K */
+
+#if 0
+      /* search in 32 bit steps through the first 2K */
 		for(i=0;i<512;i++) {
 			if(!head_read(hbuf,&newhead))
 				return 0;
 			if(head_check(newhead))
 				break;
 		}
-		if(i==512) {
-			/* step in byte steps through next 2K */
-			for(i=0;i<2048;i++) {
+
+      if(i==512) {
+#endif
+         /* step in byte steps through next 10K */
+         for(i=0;i<10240;i++) {
 				memmove (&hbuf[0], &hbuf[1], 3);
 				if(fread(hbuf+3,1,1,filept) != 1)
 					return 0;
@@ -289,8 +356,10 @@ init_resync:
 				newhead &= 0xffffffff;
 				if(head_check(newhead))
 					break;
-			}
-			if(i == 2048) {
+#if 0
+         }
+#endif
+         if(i == 10240) {
 				fprintf(stderr,"Giving up searching valid MPEG header\n");
 				return 0;
 			}
@@ -586,7 +655,7 @@ int split_dir_file (const char *path, char **dname, char **fname)
 
 /* open the device to read the bit stream from it */
 
-void open_stream(char *bs_filenam,int fd)
+int open_stream(char *bs_filenam,int fd)
 {
 	filept_opened = 1;
     if (!bs_filenam) {
@@ -597,12 +666,23 @@ void open_stream(char *bs_filenam,int fd)
 		else
 			filept = fdopen(fd,"r");
 	}
-    else if (!strncmp(bs_filenam, "http://", 7)) 
+    else if (!strncmp(bs_filenam, "http://", 7))
+    {
         filept = http_open(bs_filenam);
-    else if (!(filept = fopen(bs_filenam, "rb"))) {
-        perror (bs_filenam);
-        exit(1);
+        if(!filept) return FALSE;
     }
+/* samuel */
+    else if (!(filept = fopen(bs_filenam, "rb"))) {
+        char *temp = alloca(strlen(bs_filenam)+5);
+        strcpy(temp,bs_filenam);
+        strcat(temp,".mp3");
+        if(!(filept = fopen(temp, "rb"))) {
+           perror (bs_filenam);
+           perror (temp);
+           return FALSE;
+        }
+    }
+    return TRUE;
 }
 
 /*close the device containing the bit stream after a read process*/
@@ -728,4 +808,15 @@ void set_pointer(long backstep)
   if (backstep)
     memcpy(wordpointer,bsbufold+fsizeold-backstep,backstep);
   bitindex = 0; 
+}
+
+/* samuel */
+#include <sys/types.h>
+#include <sys/stat.h>
+int size_stream(void)
+{
+   struct stat fi = {0};
+   if(filept_opened)
+      fstat(fileno(filept), &fi);
+   return fi.st_size;
 }

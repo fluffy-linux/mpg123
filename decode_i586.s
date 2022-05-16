@@ -23,14 +23,13 @@
 /
 / $Id: decode_i386.S,v 1.2 1997/07/22 10:12:20 stb Exp $
 /
+/ Deleted some stuff that didn't compile in OS/2 with GAS 2.6
 .bss
-	.comm	buffs,4352,4
+    .comm   buffs,4352
 .data
 	.align 4
 bo:
 	.long 1
-.section .rodata
-	.align 8
 .LC0:
 	.long 0x0,0x40dfffc0
 	.align 8
@@ -38,8 +37,8 @@ bo:
 	.long 0x0,0xc0e00000
 	.align 8
 .text
-.globl synth_1to1_pent
-synth_1to1_pent:
+.globl _synth_1to1_pent
+_synth_1to1_pent:
 	subl $12,%esp
 	pushl %ebp
 	pushl %edi
@@ -84,11 +83,11 @@ synth_1to1_pent:
 	leal (%ecx,%ebp,4),%eax
 .L74:
 	pushl %eax
-	call dct64
+    call _dct64
 	addl $12,%esp
 	movl 16(%esp),%edx
 	leal 0(,%edx,4),%edx
-	movl $decwin+64,%eax
+    movl $_decwin+64,%eax
 	movl %eax,%ecx
 	subl %edx,%ecx
 	movl $16,%ebp

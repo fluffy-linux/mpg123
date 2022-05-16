@@ -17,7 +17,6 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <sys/errno.h>
-extern int errno;
 
 #include "mpg123.h"
 
@@ -30,7 +29,7 @@ void writestring (int fd, char *string)
 	int result, bytes = strlen(string);
 
 	while (bytes) {
-		if ((result = write(fd, string, bytes)) < 0 && errno != EINTR) {
+      if ((result = write(fd, string, bytes)) < 0 && *_errno() != EINTR) {
 			perror ("write");
 			exit (1);
 		}
@@ -50,7 +49,7 @@ void readstring (char *string, int maxlen, FILE *f)
 
 	do {
 		result = fgets(string, maxlen, f);
-	} while (!result  && errno == EINTR);
+   } while (!result  && *_errno() == EINTR);
 	if (!result) {
 		fprintf (stderr, "Error reading from socket or unexpected EOF.\n");
 		exit (1);
@@ -255,8 +254,6 @@ FILE *http_open (char *url)
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
-
-extern int errno;
 
 #include "mpg123.h"
 

@@ -3,7 +3,7 @@
  */
 
 enum { AUDIO_OUT_HEADPHONES,AUDIO_OUT_INTERNAL_SPEAKER,AUDIO_OUT_LINE_OUT };
-enum { DECODE_TEST, DECODE_AUDIO, DECODE_STDOUT, DECODE_BUFFER };
+enum { DECODE_TEST, DECODE_AUDIO, DECODE_STDOUT, DECODE_BUFFER, DECODE_WAVFILE };
 
 #define AUDIO_FORMAT_SIGNED_16    0x1
 #define AUDIO_FORMAT_UNSIGNED_8   0x2
@@ -32,7 +32,6 @@ struct audio_info_struct
   int format;
 };
 
-extern int audio_play_samples(struct audio_info_struct *,unsigned char *,int);
 extern int audio_open(struct audio_info_struct *);
 extern int audio_reset_parameters(struct audio_info_struct *);
 extern int audio_rate_best_match(struct audio_info_struct *ai);

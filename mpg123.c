@@ -1,4 +1,4 @@
-/* 
+/*
  * Mpeg Layer audio decoder (see version.h for version number)
  * ------------------------
  * copyright (c) 1995,1996,1997 by Michael Hipp, All rights reserved.
@@ -35,6 +35,7 @@ struct flags flags = { 0 , 0 };
 int supported_rates = 0;
 
 int outmode = DECODE_AUDIO;
+char *wavdir = NULL;
 
 char *listname = NULL;
 long outscale  = 32768;
@@ -62,7 +63,7 @@ int *shuffleord= NULL;
 int shuffle    = FALSE;
 #endif
 
-static int intflag = FALSE;
+int intflag = FALSE;
 static int remflag = FALSE;
 
 #ifndef _WIN32
@@ -182,6 +183,7 @@ void init_output(void)
     }
     /* audio_set_rate (&ai);  should already be done in audio_open() [OF] */
   }
+
 }
 
 #ifdef SHUFFLESUPPORT
@@ -211,10 +213,11 @@ void shuffle_files(int numfiles)
 }
 #endif
 
-char *find_next_file (int argc, char *argv[])
+char *find_next_file (int argc, char *argv[], int previous)
 {
     static FILE *listfile = NULL;
     static char line[1024];
+    static unsigned long linenumber = 1;
 
 #if !defined(SHUFFLESUPPORT) && !defined(WIN32)
 	if (remote)
@@ -237,8 +240,23 @@ char *find_next_file (int argc, char *argv[])
                 fprintf (stderr, "Using playlist from %s ...\n",
                         listname ? listname : "standard input");
         }
+
+        /* samuel*/
+        if(previous)
+        {
+           int temp = linenumber,i;
+           rewind(listfile);
+           linenumber = 1;
+           for(i=0;i<temp-3;i++)
+           {
+              fgets(line, 1023, listfile);
+              linenumber++;
+           }
+        }
+
         do {
             if (fgets(line, 1023, listfile)) {
+                linenumber++;
                 line[strcspn(line, "\t\n\r")] = '\0';
                 if (line[0]=='\0' || line[0]=='#')
                     continue;
@@ -264,7 +282,7 @@ void init_input (int argc, char *argv[])
     char *tempstr;
 
     if (!shuffle || remote) return;
-    while ((tempstr = find_next_file(argc, argv))) {
+    while ((tempstr = find_next_file(argc, argv,0))) {
 	if (listsize + 2 > mallocsize) {
 	    mallocsize += 8;
 	    shufflist = realloc(shufflist, mallocsize * sizeof(char *));
@@ -289,16 +307,24 @@ void init_input (int argc, char *argv[])
     shuffle_files(listsize);
 }
 
-char *get_next_file(int argc, char **argv)
+char *get_next_file(int argc, char **argv, int previous)
 {
-    static int curfile = 0;
+    static int curfile = -1;
     char *newfile;
+
+/* samuel */
+    if(previous)
+       curfile--;
+    else
+       curfile++;
+
+    if(curfile < 0) curfile = 0;
 
     if (remote)
 	return handle_remote();
 
     if (!shuffle) {
-	return find_next_file(argc, argv);
+   return find_next_file(argc, argv,previous);
     }
     if (!shufflist || !shufflist[curfile]) {
 	return NULL;
@@ -308,7 +334,6 @@ char *get_next_file(int argc, char **argv)
     } else {
 	newfile = shufflist[curfile];
     }
-    curfile++;
     return newfile;
 }
 #endif
@@ -348,7 +373,25 @@ void set_verbose (char *arg)
     verbose++;
 }
 
+/* samuel */
+extern char *boostprio;
+extern char *normalprio;
+extern int lockdevice;
+extern int numbuffers;
+extern int trashbuffers;
+extern unsigned long volume;
+
 topt opts[] = {
+
+    /* samuel */
+    {'B', "boostprio",   GLO_ARG | GLO_CHAR, 0, &boostprio,    0},
+    {'N', "normalprio",  GLO_ARG | GLO_CHAR, 0, &normalprio,   0},
+    {'l', "lockdevice",  0,                  0, &lockdevice,   TRUE},
+    {'b', "numbuffers",  GLO_ARG | GLO_NUM,  0, &numbuffers,   0},
+    {'V', "volume",      GLO_ARG | GLO_NUM,  0, &volume,       0},
+    {'T', "trash",       0,                  0, &trashbuffers, FALSE},
+    {'w', "wavdir",    GLO_ARG | GLO_CHAR, 0, &wavdir,     0},
+
     {'k', "skip",        GLO_ARG | GLO_NUM,  0, &startFrame, 0},
     {'a', "audiodevice", GLO_ARG | GLO_CHAR, 0, &ai.device,  0},
     {'2', "2to1",        0,          set_synth, 0,           0},
@@ -367,7 +410,7 @@ topt opts[] = {
     {0,   "mix",         0,                  0, &fr.single,  3},
     {'g', "gain",        GLO_ARG | GLO_NUM,  0, &ai.gain,    0},
     {'r', "rate",        GLO_ARG | GLO_NUM,  0, &force_frequency,  0},
-    {0,   "8bit",        0,                  0, &force_8bit, 1},
+    {'8', "8bit",        0,                  0, &force_8bit, 1},
     {0,   "headphones",  0,                  0, &ai.output, AUDIO_OUT_HEADPHONES},
     {0,   "speaker",     0,                  0, &ai.output, AUDIO_OUT_INTERNAL_SPEAKER},
     {0,   "lineout",     0,                  0, &ai.output, AUDIO_OUT_LINE_OUT},
@@ -377,7 +420,6 @@ topt opts[] = {
 #ifdef VARMODESUPPORT
     {'v', "var",         0,        set_varmode, &varmode,    TRUE},
 #endif
-    {'b', "buffer",      GLO_ARG | GLO_NUM,  0, &usebuffer,  0},
 	{'R', "remote",      0,                  0, &remote,     TRUE},
     {'d', "doublespeed", GLO_ARG | GLO_NUM,  0, &doublespeed,0},
     {'h', "halfspeed",   GLO_ARG | GLO_NUM,  0, &halfspeed,  0},
@@ -440,7 +482,7 @@ static void reset_audio_samplerate(void)
  * play a frame read read_frame();
  * (re)initialize audio if necessary.
  */
-void play_frame(int init,struct frame *fr)
+int play_frame(int init,struct frame *fr)
 {
 	int clip;
 
@@ -471,8 +513,8 @@ void play_frame(int init,struct frame *fr)
 		init_output();
 		if(reset_audio) {
 			reset_audio_samplerate();
-			if (intflag)
-				return;
+         if (intflag)
+            return 0;
 		}
 	}
 
@@ -504,6 +546,8 @@ void play_frame(int init,struct frame *fr)
 
 	if(clip > 0 && checkrange)
 		fprintf(stderr,"%d samples clipped\n", clip);
+
+   return 0;
 }
 
 void set_synth_functions(struct frame *fr)
@@ -537,21 +581,26 @@ void set_synth_functions(struct frame *fr)
 	fr->block_size = 128 >> (force_mono+force_8bit+fr->down_sample);
 
 	if(force_8bit) {
-		ai.format = AUDIO_FORMAT_ULAW_8;
+      ai.format = AUDIO_FORMAT_UNSIGNED_8;
 		make_conv16to8_table(ai.format);
 	}
 }
 
+/* samuel */
+extern int playingframe;
+extern int rew,ffwd,jumptoframe,previous;
+extern int tabsel_123[2][3][16];
+
 int main(int argc, char *argv[])
 {
     int result;
-    unsigned long frameNum = 0;
     char *fname;
 #ifndef WIN32
     struct timeval start_time, now;
 #endif
     unsigned long secdiff;
 	int init;
+   int sfd,secs,totalsecs;
 
 #ifdef OS2
         _wildcard(&argc,&argv);
@@ -585,6 +634,8 @@ int main(int argc, char *argv[])
     if (loptind >= argc && !listname && !frontend_type)
       usage(NULL);
 
+    if(wavdir) outmode = DECODE_WAVFILE;
+
 #ifndef WIN32
     if (remote){
         verbose = 0;        
@@ -596,6 +647,9 @@ int main(int argc, char *argv[])
 
 	if (!quiet)
 		print_title();
+
+   /* samuel */
+   start_keyboard_thread(&fr);
 
 	if(fr.single >= 0)
 		force_mono = 1;
@@ -671,7 +725,7 @@ int main(int argc, char *argv[])
 			fprintf(stderr,"Can't open 'equalizer.dat'\n");
 	}
 
-#ifndef WIN32
+#ifdef AGRESSIVE
 	if(flags.aggressive) { /* tst */
 		int mypid = getpid();
 		setpriority(PRIO_PROCESS,mypid,-20);
@@ -698,16 +752,40 @@ int main(int argc, char *argv[])
 #endif
 
 #ifdef SHUFFLESUPPORT
-	while ((fname = get_next_file(argc, argv))) {
+   while ((fname = get_next_file(argc, argv, previous))) {
 #else
-	while ((fname = find_next_file(argc, argv))) {
+   while ((fname = find_next_file(argc, argv, previous))) {
 #endif
 		char *dirname, *filename;
 
+      previous = FALSE;
+
 		if(!*fname || !strcmp(fname, "-"))
 			fname = NULL;
-		open_stream(fname,-1);
-      
+      if(!open_stream(fname,-1))
+         continue;
+
+      if(outmode==DECODE_WAVFILE)
+      {
+         char drive[_MAX_DRIVE], dir[_MAX_DIR];
+         char fname2[_MAX_FNAME], ext[_MAX_EXT];
+         char temp[_MAX_PATH + _MAX_FNAME];
+         char *slash;
+
+         _splitpath (fname, drive, dir, fname2, ext);
+
+         strcpy(temp,wavdir);
+         slash = strchr(temp,'\0')-1;
+         if(*slash++ != '/')
+         {
+            *slash++ = '/';
+            *slash++ = '\0';
+         }
+         strcat(temp,fname2);
+         strcat(temp,".wav");
+         wav_open(&ai,temp);
+      }
+   
 		if (!quiet) {
 			if (split_dir_file(fname ? fname : "standard input",
 				&dirname, &filename))
@@ -721,8 +799,8 @@ int main(int argc, char *argv[])
 		read_frame_init();
 
 		init = 1;
-		for(frameNum=0;read_frame(&fr) && numframes && !intflag;frameNum++) {
-			if(frameNum < startFrame || (doublespeed && (frameNum % doublespeed))) {
+      for(fr.frameNum=0;read_frame(&fr) && numframes && !intflag;fr.frameNum++) {
+         if(fr.frameNum < startFrame || (doublespeed && (fr.frameNum % doublespeed))) {
 				if(fr.lay == 3)
 					set_pointer(512);
 				continue;
@@ -730,24 +808,64 @@ int main(int argc, char *argv[])
 			numframes--;
 			play_frame(init,&fr);
 			init = 0;
+
+         /* samuel */
+         if(jumptoframe >= 0)
+         {
+            int rewffwdframes = jumptoframe - fr.frameNum;
+
+            if(rewffwdframes > 0)
+               fr.frameNum += forward_frame(&fr,rewffwdframes);
+            else
+               fr.frameNum -= back_frame(&fr,-rewffwdframes);
+
+            jumptoframe = -1;
+         }
+
+         if(rew)
+            fr.frameNum -= back_frame(&fr,7);
+
+         if(ffwd)
+            fr.frameNum += forward_frame(&fr,6);
+
+         /* This formula seems to work at least for
+          * MPEG 1.0/2.0 layer 3 streams.
+          */
+         sfd = freqs[fr.sampling_frequency] * (fr.lsf + 1);
+         if(outmode == DECODE_AUDIO)
+            secs = (playingframe * (fr.lay==1 ? 384 : 1152) + sfd / 2) / sfd;
+         else
+            secs = (fr.frameNum * (fr.lay==1 ? 384 : 1152) + sfd / 2) / sfd;
+         totalsecs = size_stream()/(tabsel_123[fr.lsf][fr.lay-1][fr.bitrate_index] * 125);
+         if(totalsecs)
+         {
+            fprintf(stderr,"[%d:%02d]  Remaining: [%d:%02d]  Total: [%d:%02d]\r",
+                     secs / 60, secs % 60,
+                     (totalsecs - secs) / 60, (totalsecs - secs) % 60,
+                     totalsecs / 60, totalsecs % 60);
+         }
+         else
+            fprintf(stderr,"[%d:%02d]  Remaining: unknown\r", secs / 60, secs % 60);
+
 			if(verbose) {
-				if (verbose > 1 || !(frameNum & 0xf))
-					fprintf(stderr, "\r{%4lu} ",frameNum);
+            if (verbose > 1 || !(fr.frameNum & 0xf))
+               fprintf(stderr, "\r{%4d} ",fr.frameNum);
 #if !defined(OS2) && !defined(GENERIC)
 			if (verbose > 1 && usebuffer)
 				fprintf (stderr, "%7d ", xfermem_get_usedspace(buffermem));
 #endif
 			}
-
       }
 
+      if(intflag) audio_trash_buffers(&ai);
       close_stream();
+
       if (!quiet) {
         /* This formula seems to work at least for
          * MPEG 1.0/2.0 layer 3 streams.
          */
-        int sfd = freqs[fr.sampling_frequency] * (fr.lsf + 1);
-        int secs = (frameNum * (fr.lay==1 ? 384 : 1152) + sfd / 2) / sfd;
+        sfd = freqs[fr.sampling_frequency] * (fr.lsf + 1);
+        secs = (fr.frameNum * (fr.lay==1 ? 384 : 1152) + sfd / 2) / sfd;
         fprintf(stderr,"[%d:%02d] Decoding of %s finished.\n", secs / 60,
         	secs % 60, filename);
       }
@@ -759,8 +877,9 @@ int main(int argc, char *argv[])
 		remflag = FALSE;
 	}
 
+/* samuel */
       if (intflag) {
-#ifndef WIN32
+#ifdef garbage
         gettimeofday (&now, NULL);
         secdiff = (now.tv_sec - start_time.tv_sec) * 1000;
         if (now.tv_usec >= start_time.tv_usec)
@@ -773,6 +892,7 @@ int main(int argc, char *argv[])
         intflag = FALSE;
       }
     }
+
 #if !defined(OS2) && !defined(GENERIC) && !defined(WIN32)
     if (usebuffer) {
       xfermem_done_writer (buffermem);
@@ -781,8 +901,12 @@ int main(int argc, char *argv[])
     }
     else {
 #endif
-      audio_flush(outmode, &ai);
+      audio_flush(outmode, &ai,&fr);
       free (pcm_sample);
+
+      if(outmode==DECODE_WAVFILE)
+         wav_close(&ai);
+
 #if !defined(OS2) && !defined(GENERIC) && !defined(WIN32)
     }
 #endif
@@ -798,10 +922,15 @@ static void print_title(void)
     fprintf(stderr,"Version %s (%s). Written and copyrights by Michael Hipp.\n", prgVersion, prgDate);
     fprintf(stderr,"Uses code from various people. See 'README' for more!\n");
     fprintf(stderr,"THIS SOFTWARE COMES WITH ABSOLUTELY NO WARRANTY! USE AT YOUR OWN RISK!\n");
+    fprintf(stderr,"Modified and ported to OS/2 by Samuel Audet <guardia@cam.org> (C) 1998 v0.20\n");
 }
 
 static void usage(char *dummy)  /* print syntax & exit */
 {
+   /* samuel */
+   int i,number;
+   char buffer[128];
+
    print_title();
    fprintf(stderr,"\nusage: %s [option(s)] [file(s) | URL(s) | -]\n", prgName);
    fprintf(stderr,"supported options [defaults in brackets]:\n");
@@ -809,20 +938,26 @@ static void usage(char *dummy)  /* print syntax & exit */
    fprintf(stderr,"   -t    testmode (no output)           -s    write to stdout\n");
    fprintf(stderr,"   -k n  skip first n frames [0]        -n n  decode only n frames [all]\n");
    fprintf(stderr,"   -c    check range violations         -y    DISABLE resync on errors\n");
-   fprintf(stderr,"   -b n  output buffer: n Kbytes [0]    -f n  change scalefactor [32768]\n");
-   fprintf(stderr,"   -r n  override samplerate [auto]     -g n  set audio hardware output gain\n");
-   fprintf(stderr,"   -os   output to built-in speaker     -oh   output to headphones\n");
-#ifdef NAS
-   fprintf(stderr,"   -ol   output to line-out connector   -a d  set NAS server\n");
-#else
-   fprintf(stderr,"   -ol   output to line-out connector   -a d  set audio device\n");
-#endif
+   fprintf(stderr,"   -b n  number of 16kB buffers [32]    -f n  change scalefactor [32768]\n");
+   fprintf(stderr,"   -r n  override samplerate [auto]     -w d  output WAV file to dir d\n");
+
+   /* samuel */
+   fprintf(stderr,"   -a d  set audio device               -l    Lock Audio Device\n");
+   number = audio_get_devices(NULL,0);
+   for(i=1;i<=number;i++)
+   {
+      audio_get_devices(buffer,i);
+      fprintf(stderr,"Device ID #%d = %s\n",i,buffer);
+   }
+   fprintf(stderr,"   -B p  boost priority [300]           -N p  normal priority [231] \n");
+   fprintf(stderr,"   -8    8 bit output                   -T    do not trash buffers on seek \n");
+
    fprintf(stderr,"   -2    downsample 1:2 (22 kHz)        -4    downsample 1:4 (11 kHz)\n");
    fprintf(stderr,"   -d n  play every n'th frame only     -h n  play every frame n times\n");
    fprintf(stderr,"   -0    decode channel 0 (left) only   -1    decode channel 1 (right) only\n");
    fprintf(stderr,"   -m    mix both channels (mono)       -p p  use HTTP proxy p [$HTTP_PROXY]\n");
    fprintf(stderr,"   -@ f  read filenames/URLs from f     -z    shuffle play (with wildcards)\n");
-   fprintf(stderr,"   -u a  HTTP authentication string\n");
+   fprintf(stderr,"   -u a  HTTP authentication string     -V n  volume [100]\n");
    fprintf(stderr,"See the manpage %s(1) for more information.\n", prgName);
    exit(1);
 }

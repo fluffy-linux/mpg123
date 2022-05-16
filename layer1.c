@@ -144,7 +144,7 @@ int do_layer1(struct frame *fr,int outmode,struct audio_info_struct *ai)
     pcm_point += fr->block_size;
 
     if(pcm_point == audiobufsize)
-      audio_flush(outmode,ai);
+      audio_flush(outmode,ai,fr);
   }
 
   return clip;

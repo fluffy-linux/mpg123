@@ -57,7 +57,7 @@ linux-profile:
 
 linux:
 	$(MAKE) CC=gcc LDFLAGS= \
-		OBJECTS='decode_i386.o dct64_i386.o getbits.o decode_i586.o' \
+        OBJECTS='decode_i386.o dct64_i386.o getbits.o decode_i586.o' \
 		CFLAGS='-DI386_ASSEM -DREAL_IS_FLOAT -DPENTIUM_OPT -DLINUX \
 			-Wall -O2 -m486 \
 			-fomit-frame-pointer -funroll-all-loops \
@@ -149,13 +149,23 @@ aix:
 	$(MAKE) LDFLAGS= OBJECTS='decode.o dct64.o' \
 		CFLAGS='-O -DAIX -DUSE_MMAP' \
 		mpg123
+
+%.obj: %.c
+	$(CC) $(CFLAGS) -Zomf $(DEBUG) -c $< -o $@
+
+%.obj: %.s
+	$(CC) $(CFLAGS) -Zomf $(DEBUG) -c $< -o $@
+
+%.lib: %.a
+	emxomf $<
+
 os2:
 	$(MAKE) CC=gcc LDFLAGS= \
-		OBJECTS='decode_i386.o dct64_i386.o' \
-		CFLAGS='-DREAL_IS_FLOAT -DOS2 -Wall -O2 -m486 \
-		-fomit-frame-pointer -funroll-all-loops \
-		-finline-functions -ffast-math' \
-		LIBS='-los2me -lsocket' \
+        OBJECTS='decode_i386.obj dct64_i386.obj audio_os2.obj decode_i586.obj getbits.obj' \
+        CFLAGS='-DREAL_IS_FLOAT -DI386_ASSEM -DPENTIUM_OPT -DOS2 \
+        -Wall -O6 -mpentium -Zmtd -s \
+        -fomit-frame-pointer -funroll-all-loops -finline-functions -ffast-math' \
+        LIBS='-los2me -lsocket -lbsd' \
 		mpg123.exe
 
 netbsd:
@@ -198,19 +208,16 @@ sajberplay: mpg123.o common.o $(OBJECTS) decode_2to1.o decode_4to1.o \
 
 mpg123: mpg123.o common.o $(OBJECTS) decode_2to1.o decode_4to1.o \
 		tabinit.o audio.o layer1.o layer2.o layer3.o buffer.o \
-		getlopt.o httpget.o xfermem.o equalizer.o Makefile
+        getlopt.o httpget.o xfermem.o equalizer.o Makefile
 	$(CC) $(CFLAGS) $(LDFLAGS)  mpg123.o tabinit.o common.o layer1.o \
 		layer2.o layer3.o audio.o buffer.o decode_2to1.o equalizer.o \
 		decode_4to1.o getlopt.o httpget.o xfermem.o $(OBJECTS) \
 		-o mpg123 -lm $(AUDIO_LIB)
 
-mpg123.exe: mpg123.o common.o $(OBJECTS) decode_2to1.o decode_4to1.o \
-	tabinit.o audio.o layer1.o layer2.o layer3.o buffer.o \
-	getlopt.o httpget.o Makefile 
-	$(CC) $(CFLAGS) $(LDFLAGS)  mpg123.o tabinit.o common.o layer1.o \
-		layer2.o layer3.o audio.o buffer.o decode_2to1.o \
-		decode_4to1.o getlopt.o httpget.o $(OBJECTS) \
-		-o mpg123.exe -lm $(LIBS)
+mpg123.exe: mpg123.obj common.obj $(OBJECTS) decode_2to1.obj decode_4to1.obj \
+    tabinit.obj audio.obj layer1.obj layer2.obj layer3.obj buffer.obj \
+    getlopt.obj httpget.obj equalizer.obj wavfile.obj
+	$(CC) $(CFLAGS) -Zomf $(LDFLAGS)  $^ -o $@ -lm $(LIBS)
 
 tst:
 	gcc $(CFLAGS) -S decode.c
@@ -239,6 +246,33 @@ dct64_i386.o:	mpg123.h
 xfermem.o:	xfermem.h
 equalizer.o:	mpg123.h
 control.o:	jukebos/controldata.h mpg123.h
+
+layer1.obj:   mpg123.h
+layer2.obj:   mpg123.h
+layer3.obj:   mpg123.h huffman.h get1bit.h
+decode.obj:   mpg123.h
+decode_int.obj:   mpg123.h
+decode_2to1.obj:  mpg123.h
+decode_4to1.obj:  mpg123.h
+decode_i386.obj:  mpg123.h
+common.obj:   mpg123.h tables.h
+mpg123.obj:   mpg123.h getlopt.h xfermem.h version.h
+mpg123.h:	audio.h
+audio.obj:    mpg123.h
+audio_os2.obj:    mpg123.h
+buffer.obj:   mpg123.h xfermem.h
+getbits.obj:  mpg123.h
+getbits_.obj: mpg123.h
+getbits_bsdos.obj: mpg123.h
+tabinit.obj:  mpg123.h
+getlopt.obj:  getlopt.h
+httpget.obj:  mpg123.h
+dct64.obj:    mpg123.h
+dct64_i386.obj:   mpg123.h
+xfermem.obj:  xfermem.h
+equalizer.obj:    mpg123.h
+control.obj:  jukebos/controldata.h mpg123.h
+
 
 clean:
 	rm -f *.o *core *~ mpg123 gmon.out sajberplay

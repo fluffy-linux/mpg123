@@ -1,67 +1,67 @@
-.globl	getbits
-	.type    getbits,@function
-getbits:
+.globl  _getbits
+    .type    _getbits,@function
+_getbits:
 	cmpl	$0,4(%esp)
 	jne	.L1
 	xorl	%eax,%eax
 	ret
 
 .L1:
-	movl	wordpointer,%ecx
+    movl    _wordpointer,%ecx
 	movzbl	(%ecx),%eax
 	shll	$16,%eax
 	movb	1(%ecx),%ah
 	movb	2(%ecx),%al
-	movl	bitindex,%ecx
+    movl    _bitindex,%ecx
 	shll	$8,%eax
 	shll	%cl,%eax
 	movl 	4(%esp),%ecx
-	addl	%ecx,bitindex
+    addl    %ecx,_bitindex
 	negl	%ecx
 	addl	$32,%ecx
 	shrl	%cl,%eax
-	movl	bitindex,%ecx
+    movl    _bitindex,%ecx
 	sarl	$3,%ecx
-	addl	%ecx,wordpointer
-	andl	$7,bitindex
+    addl    %ecx,_wordpointer
+    andl    $7,_bitindex
 	ret
 
 
 
-.globl	getbits_fast
-	.type    getbits_fast,@function
-getbits_fast:
-	movl	wordpointer,%ecx
+.globl  _getbits_fast
+    .type    _getbits_fast,@function
+_getbits_fast:
+    movl    _wordpointer,%ecx
 	movzbl	1(%ecx),%eax
 	movb	(%ecx),%ah
-	movl	bitindex,%ecx
+    movl    _bitindex,%ecx
 	shlw	%cl,%ax
 	movl 	4(%esp),%ecx
-	addl	%ecx,bitindex
+    addl    %ecx,_bitindex
 	negl	%ecx
 	addl	$16,%ecx
 	shrl	%cl,%eax
-	movl	bitindex,%ecx
+    movl    _bitindex,%ecx
 	sarl	$3,%ecx
-	addl	%ecx,wordpointer
-	andl	$7,bitindex
+    addl    %ecx,_wordpointer
+    andl    $7,_bitindex
 	ret
 
 
 
-.globl	get1bit
-	.type    get1bit,@function
-get1bit:
-	movl	wordpointer,%ecx
+.globl  _get1bit
+    .type    _get1bit,@function
+_get1bit:
+    movl    _wordpointer,%ecx
 	movzbl	(%ecx),%eax
-	movl	bitindex,%ecx
+    movl    _bitindex,%ecx
 	incl	%ecx
 	rolb	%cl,%al
 	andb	$1,%al
-	movl	%ecx,bitindex
-	andl	$7,bitindex
+    movl    %ecx,_bitindex
+    andl    $7,_bitindex
 	sarl	$3,%ecx
-	addl	%ecx,wordpointer
+    addl    %ecx,_wordpointer
 	ret
 
 
