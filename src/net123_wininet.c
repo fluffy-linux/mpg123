@@ -5,8 +5,6 @@
 #include <ws2tcpip.h>
 #include <wininet.h>
 
-const char *net123_backends[] = { "(always wininet)", NULL };
-
 // The network implementation defines the struct for private use.
 // The purpose is just to keep enough context to be able to
 // call net123_read() and net123_close() afterwards.
@@ -66,6 +64,9 @@ void WINAPI net123_ssl_errors(HINTERNET hInternet, DWORD_PTR dwContext, DWORD dw
   nh->internetStatusLength = dwStatusInformationLength;
 }
 
+size_t net123_read(net123_handle *nh, void *buf, size_t bufsize);
+void net123_close(net123_handle *nh);
+
 net123_handle *net123_open(const char *url, const char * const *client_head){
   LPWSTR urlW = NULL, headers = NULL;
   size_t ii;
@@ -79,6 +80,9 @@ net123_handle *net123_open(const char *url, const char * const *client_head){
 
   net123_handle *ret = calloc(1, sizeof(net123_handle));
   if (!ret) return ret;
+
+  ret->read = net123_read;
+  ret->close = net123_close;
 
   ret->comps.dwStructSize = sizeof(ret->comps);
   ret->comps.dwSchemeLength    = URL_COMPONENTS_LENGTH - 1;
