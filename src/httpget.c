@@ -386,7 +386,7 @@ int fill_request(mpg123_string *request, mpg123_string *host, mpg123_string *por
 
 	return ret;
 }
-#if !defined (WANT_WIN32_SOCKETS)
+
 int http_open(const char* url, struct httpdata *hd, const char * const *client_head)
 {
 	mpg123_string purl, host, port, path;
@@ -456,7 +456,11 @@ int http_open(const char* url, struct httpdata *hd, const char * const *client_h
 			}
 		}
 		debug2("attempting to open_connection to %s:%s", host.p, port.p);
+#ifdef WANT_WIN32_SOCKETS
+		sock = win32_net_open_connection(&host, &port);
+#else
 		sock = open_connection(&host, &port);
+#endif
 		if(sock < 0)
 		{
 			error1("Unable to establish connection to %s", host.fill ? host.p : "");
@@ -465,7 +469,11 @@ int http_open(const char* url, struct httpdata *hd, const char * const *client_h
 #define http_failure close(sock); sock=-1; goto exit;
 
 		if(param.verbose > 2) fprintf(stderr, "HTTP request:\n%s\n",request.p);
+#ifdef WANT_WIN32_SOCKETS
+		if(!win32_net_writestring (sock, &request))
+#else
 		if(unintr_write(sock, request.p, request.fill-1) != request.fill-1)
+#endif
 		{
 			http_failure;
 		}
