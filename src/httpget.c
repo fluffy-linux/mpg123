@@ -491,17 +491,6 @@ exit: /* The end as well as the exception handling point... */
 	mpg123_free_string(&httpauth1);
 	return sock;
 }
-#endif /*WANT_WIN32_SOCKETS*/
-
-#else /* NETWORK */
-
-/* stub */
-int http_open (const char* url, struct httpdata *hd)
-{
-	if(!param.quiet)
-		error("HTTP support not built in.");
-	return -1;
-}
 #endif
 
 /* EOF */
