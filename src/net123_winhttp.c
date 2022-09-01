@@ -106,7 +106,10 @@ net123_handle *net123_open_winhttp(const char *url, const char * const *client_h
   if (!ret) goto cleanup;
 
   net123_handle *handle = calloc(1, sizeof(net123_handle));
-  if (!handle) goto cleanup;
+  if (!handle) {
+    free(ret);
+    goto cleanup;
+  }
 
   handle->parts = ret;
   handle->read = net123_read;
