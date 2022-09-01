@@ -254,6 +254,7 @@ size_t net123_read(net123_handle *nh, void *buf, size_t bufsize){
 
 // Call that to free up resources, end processes.
 void net123_close(net123_handle *nh){
+  if (!nh) return;
   winhttp_handle *h = nh->parts;
   if(h) {
     if(h->headers) {
