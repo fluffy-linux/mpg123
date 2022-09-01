@@ -98,11 +98,8 @@ static net123_handle *net123_open_internal( const char *url
 	nh->parts = fdp;
 	nh->read = net123_read_internal;
 	nh->close = net123_close_internal;
-#ifdef WANT_WIN32_SOCKETS
-	*fdp = win32_net_http_open(url, hd, client_head);
-#else
+	// Handles win32_net internally.
 	*fdp = http_open(url, hd, client_head);
-#endif
 	if(*fdp >= 0)
 		return nh;
 	free(fdp);
