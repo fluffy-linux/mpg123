@@ -8,6 +8,7 @@
 #define MPG123_WIN32_SUPPORT_H
 
 #include "config.h"
+#include "mpg123.h"
 #ifdef HAVE_WINDOWS_H
 
 #define WIN32_LEAN_AND_MEAN 1
@@ -41,7 +42,7 @@ connections. Stored in in nh->parts, it enables multiple sockets being opened.
  * @param[in] port to use
  * @return -1 for failure, 1 for success
  */
-static int win32_net_open_connection(mpg123_string *host, mpg123_string *port);
+int win32_net_open_connection(mpg123_string *host, mpg123_string *port);
 
 /**
  * Reads from network socket

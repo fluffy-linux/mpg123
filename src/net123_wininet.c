@@ -58,7 +58,8 @@ static void debug_crack(URL_COMPONENTSW *comps){}
 
 static
 void WINAPI net123_ssl_errors(HINTERNET hInternet, DWORD_PTR dwContext, DWORD dwInternetStatus, LPVOID lpvStatusInformation, DWORD dwStatusInformationLength){
-  net123_handle *nh = (net123_handle *)dwContext;
+  debug("In net123_ssl_errors");
+  wininet_handle *nh = (wininet_handle *)(dwContext);
   nh->internetStatus = dwInternetStatus;
   nh->additionalInfo = lpvStatusInformation;
   nh->internetStatusLength = dwStatusInformationLength;
@@ -67,7 +68,7 @@ void WINAPI net123_ssl_errors(HINTERNET hInternet, DWORD_PTR dwContext, DWORD dw
 static size_t net123_read(net123_handle *nh, void *buf, size_t bufsize);
 static void net123_close(net123_handle *nh);
 
-net123_handle *net123_open(const char *url, const char * const *client_head){
+net123_handle *net123_open_wininet(const char *url, const char * const *client_head){
   LPWSTR urlW = NULL, headers = NULL;
   size_t ii;
   WINBOOL res;
@@ -160,6 +161,7 @@ net123_handle *net123_open(const char *url, const char * const *client_head){
     error1("HttpSendRequestW failed with %lu", res);
     goto cleanup;
   }
+  debug("HttpSendRequestW OK");
 
   // dummy, cannot be null
   headers = calloc(1,1);
@@ -168,8 +170,10 @@ net123_handle *net123_open(const char *url, const char * const *client_head){
     error("Cannot allocate dummy buffer for HttpQueryInfoW");
     goto cleanup;
   }
+  debug("Try HttpQueryInfoW pass 1");
   res = HttpQueryInfoW(wh->request, HTTP_QUERY_RAW_HEADERS_CRLF, headers, &headerlen, &wh->HttpQueryInfoIndex);
   free(headers);
+  debug("HttpQueryInfoW pass 1 OK");
 
   if(!res && GetLastError() == ERROR_INSUFFICIENT_BUFFER && headerlen > 0) {
     /* buffer size is in bytes, not including terminator */
@@ -225,8 +229,9 @@ static size_t net123_read(net123_handle *nh, void *buf, size_t bufsize){
 static void net123_close(net123_handle *nh){
   if(!nh)
     return;
-  net123_handle *wh = nh->parts;
-  free(nh);
+  wininet_handle *wh = nh->parts;
+  if(!wh) /*???*/
+    return;
   if(wh->headers) {
     free(wh->headers);
     wh->headers = NULL;
@@ -243,5 +248,6 @@ static void net123_close(net123_handle *nh){
     InternetCloseHandle(wh->session);
     wh->session = NULL;
   }
+  free(nh);
   free(wh);
 }
