@@ -2578,7 +2578,7 @@ AC_ARG_ENABLE(network,
 AC_MSG_CHECKING([for preferred network support])
 AC_ARG_WITH([network],
   [AS_HELP_STRING([--with-network=<type>],
-[Available options, depending on platform, are auto, none, internal, winhttp, wininet, and exec (wget or curl binaries).
+[Available options, depending on platform, are auto, none, internal, winhttp, wininet (or wininethttp for both), and exec (wget or curl binaries).
 The internal code is always built in addition to external options for plain HTTP (esp. Shoutcast v1) support.
 The external option is for HTTPS by default, but can be used for HTTP, too.])],
   [
@@ -2594,6 +2594,10 @@ The external option is for HTTPS by default, but can be used for HTTP, too.])],
       wininet)
         network_type="wininet"
         AC_MSG_RESULT([wininet])
+        ;;
+      wininethttp)
+        network_type="wininethttp"
+        AC_MSG_RESULT([wininethttp])
         ;;
       internal)
         network_type="internal"
@@ -2622,7 +2626,7 @@ if test x$network_type = xauto; then
   if test "x$have_fork" = "xyes"; then
     network_type=exec
   elif test "x$win32_specific_codes" = "xenabled"; then
-    network_type=wininet
+    network_type=wininethttp
   elif test "x$have_network" = "xyes"; then
     network_type="internal"
   else
@@ -2638,7 +2642,7 @@ fi
 if test x$network_type = xexec -a x$have_fork != xyes; then
   AC_MSG_ERROR([exec network support selected but fork not available])
 fi
-if test x$network_type = xwininet -o x$network_type = xwinhttp && test x$win32_specific_codes != xenabled; then
+if test x$network_type = xwininet -o x$network_type = xwinhttp -o x$network_type = xwininethttp && test x$win32_specific_codes != xenabled; then
   AC_MSG_ERROR([wininet or winhttp is currently only for Windows])
 fi
 
@@ -2659,11 +2663,11 @@ if test x$network_type != xdisabled -a x$network_internal = xwinsock2; then
   AC_DEFINE([WANT_WIN32_SOCKETS], [1], [ Define to use Win32 sockets ])
 fi
 
-# TODO: fix up network selection to also allow a list (winhttp, wininet).
 AM_CONDITIONAL([NETWORK_WINSOCK], [ test x$network_type != xdisabled -a x$network_internal = xwinsock2 ])
+AM_CONDITIONAL([NET123], [ test x$network_type != xdisabled ])
 AM_CONDITIONAL([NET123_EXEC], [ test x$network_type = xexec ])
-AM_CONDITIONAL([NET123_WINHTTP], [ test x$network_type = xwinhttp ])
-AM_CONDITIONAL([NET123_WININET], [ test x$network_type = xwininet ])
+AM_CONDITIONAL([NET123_WINHTTP], [ test x$network_type = xwinhttp || test x$network_type = xwininethttp ])
+AM_CONDITIONAL([NET123_WININET], [ test x$network_type = xwininet || test x$network_type = xwininethttp ])
 
 case "$network_type" in
   exec)
@@ -2674,6 +2678,10 @@ case "$network_type" in
   ;;
   wininet)
     AC_DEFINE(NET123_WININET, 1, [ Define for wininet networking (for HTTPS). ])
+  ;;
+  wininethttp)
+    AC_DEFINE(NET123_WININET, 1, [ Define for wininet networking (for HTTPS). ])
+    AC_DEFINE(NET123_WINHTTP, 1, [ Define for winhttp networking (for HTTPS). ])
   ;;
 esac
 
