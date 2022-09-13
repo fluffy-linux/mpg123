@@ -357,6 +357,7 @@ static int add_next_file (int argc, char *argv[], int args_utf8)
 				}
 			}
 			pl.entry = 0;
+#ifdef NET123
 			if(pl.file && pl.file->nh)
 			{
 				debug1("htd.content_type.p: %p", (void*) pl.file->htd.content_type.p);
@@ -402,6 +403,7 @@ static int add_next_file (int argc, char *argv[], int args_utf8)
 					}
 				}
 			}
+#endif
 			if(!pl.file)
 			{
 				param.listname = NULL; // why?

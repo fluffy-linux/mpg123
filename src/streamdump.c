@@ -212,8 +212,12 @@ static ssize_t stream_read(struct stream *sd, void *buf, size_t count)
 
 static off_t stream_seek(struct stream *sd, off_t pos, int whence)
 {
-	if(!sd || sd->nh)
+	if(!sd)
 		return -1;
+#ifdef NET123
+	if(sd->nh)
+		return -1;
+#endif
 	return lseek(sd->fd, pos, whence);
 }
 
