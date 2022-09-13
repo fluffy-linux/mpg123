@@ -16,6 +16,11 @@ TODO: Fix up windows net123 backends and internal code.
 -- Handle redirections independently of the backend behind net123. 
 -- Set proxy environment variables when --proxy is specified, for net123
    backends to use.
+-- Continue reading for long commands in generic control, avoiding
+   unnecessary unfinished command errors.
+-- Change error message from 'unknown command' to
+   'unknown command with arguments' to avoid confusion why 'help foo'
+   is unknown, as opposed to 'help'.
 - some build fixes for compiler pickyness
 
 1.30.2
