@@ -1663,6 +1663,24 @@ fi
 
 dnl ############## Output module choice
 
+list_without()
+{
+  lw_word=$1
+  lw_spc=
+  for w in "$@"
+  do
+    if test x"$w" != x"$lw_word"; then
+      printf '%s%s' "$lw_spc" "$w"
+      lw_spc=' '
+    fi
+  done
+}
+
+first_word()
+{
+  echo $1
+}
+
 # The full list of supported modules to check, first come, first serve.
 check_modules="pulse alsa tinyalsa oss coreaudio sndio sun win32 win32_wasapi os2 esd jack portaudio sdl nas arts openal dummy"
 # Only check qsa before all else on QNX.
@@ -1670,6 +1688,11 @@ check_modules="pulse alsa tinyalsa oss coreaudio sndio sun win32 win32_wasapi os
 case $host in
   *-nto-qnx*)
     check_modules="qsa $check_modules"
+  ;;
+  *-openbsd*)
+    # Do not try sun on (recent) OpenBSD, use sndio instead.
+    AC_MSG_NOTICE([Not checking sun audio interface by default on OpenBSD in favour of sndio.])
+    check_modules=`list_without sun $check_modules`
   ;;
 esac
 
@@ -2169,24 +2192,6 @@ do
   output_modules_la="$output_modules_la output_$f.la"
 done
 AC_SUBST(output_modules_la)
-
-list_without()
-{
-  lw_word=$1
-  lw_spc=
-  for w in "$@"
-  do
-    if test x"$w" != x"$lw_word"; then
-      printf '%s%s' "$lw_spc" "$w"
-      lw_spc=' '
-    fi
-  done
-}
-
-first_word()
-{
-  echo $1
-}
 
 # Did user choose default audio subsystem ?
 # That's (beginning of) the list for mpg123's internal default.

@@ -23,6 +23,8 @@
 - libout123: Add same interruption handling to out123_write() as to
   unintr_write(), adding EAGAIN to fix bug 342 (thanks to Steffen Nurpmeso)
   for certain ALSA setups.
+- build: Do not test for sun audio by default on OpenBSD, which rather 
+  enforces sndio for userspace (and they broke sun API).
 
 1.30.2
 ------
