@@ -1,6 +1,8 @@
 1.31.3
 ------
-- Fall back to generic decoder if no yasm for MSVC (bug 346).
+- build:
+-- Fix --disable-8bit.
+-- Fall back to generic decoder if no yasm for MSVC (bug 346).
 
 1.31.2
 ------
