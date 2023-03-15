@@ -7,6 +7,7 @@
 - mpg123:
 -- Fix verbose position printout for new resampling outside libmpg123 (where
    output rate differs from decoding rate).
+- libsyn123:
 -- Fix reconfiguration of resampler to avoid double free when reducing
    decimator stages to zero (bug 350). Thanks to Youngseok Choi for reporting
    this fuzzed issue.
