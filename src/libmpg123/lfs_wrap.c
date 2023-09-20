@@ -31,6 +31,9 @@
 #define _LARGEFILE64_SOURCE
 #endif
 
+// For correct MPG123_EXPORT.
+#include "abi_align.h"
+
 // Need the full header with non-portable API, for the bare mpg123_open*()
 // declarations. But no renaming shenanigans.
 #define MPG123_NO_LARGENAME
@@ -737,7 +740,7 @@ int INT123_wrap_open(mpg123_handle *mh, void *handle, const char *path, int fd, 
 		if(!ioh || ioh->iotype == IO_HANDLE64)
 		{
 			mdebug("user-supplied 64 bit I/O on user-supplied handle %p", handle);
-			return MPG123_OK;
+			return LFS_WRAP_NONE;
 		}
 		if(ioh->iotype == IO_HANDLE)
 		{
