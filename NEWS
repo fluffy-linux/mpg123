@@ -1,3 +1,7 @@
+(1.26.10)
+------
+- backport bug 322 buffer overflow fix from 1.32.8 (Frankenstein's Monster)
+
 (1.26.9)
 ------
 - libout123: fix reporting of device property flags for buffer
