@@ -9,12 +9,12 @@ dnl 2.69 at least.
 AC_PREREQ([2.69])
 
 dnl ############# Initialisation
-AC_INIT([mpg123], [1.31.3], [maintainer@mpg123.org])
+AC_INIT([mpg123], [1.31.4], [maintainer@mpg123.org])
 dnl Increment API_VERSION when the API gets changes (new functions).
 
 dnl libmpg123
 API_VERSION=47
-LIB_PATCHLEVEL=0
+LIB_PATCHLEVEL=1
 
 dnl libout123
 OUTAPI_VERSION=4

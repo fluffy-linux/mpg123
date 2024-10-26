@@ -1,6 +1,7 @@
-1.31-fixes
+(1.31.4)
 ------
-- backport bug 322 buffer overflow fix from 1.32.8 (Frankenstein's Monster)
+- libmpg123: backport bug 322 buffer overflow fix from 1.32.8
+  (Frankenstein's Monster)
 
 1.31.3
 ------
