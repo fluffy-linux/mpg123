@@ -33,10 +33,28 @@
 
 #include "mangle.h"
 
-.text
-.globl ASM_NAME(synth_1to1_3dnow_asm)
+#ifdef ACCURATE_ROUNDING
+#if !defined (__APPLE__) && !defined (__OS2__)
+	.section	.rodata
+#else
+	.data
+#endif
+	ALIGN8
+max_s16:
+	.long   1191181824 /* 32767.0 */
+	.long   1191181824
+min_s16:
+	.long   -956301312 /* -32768.0 */
+	.long   -956301312
+ftoi_magic:
+	.long	1262485504 /* 2^23 + 2^22 */
+	.long	1262485504
+#endif
+	.text
+	ALIGN16
+.globl ASM_NAME(INT123_synth_1to1_3dnow_asm)
 /* int synth_1to1_3dnow_asm(real *bandPtr, int channel, unsigned char *out, unsigned char *buffs, int *bo, real *decwin); */
-ASM_NAME(synth_1to1_3dnow_asm):
+ASM_NAME(INT123_synth_1to1_3dnow_asm):
 	subl $24,%esp
 	pushl %ebp
 	pushl %edi
@@ -53,7 +71,18 @@ ASM_NAME(synth_1to1_3dnow_asm):
 #define DECWIN  64(%esp)
 #define LOCAL0  16(%esp)
 #define LOCAL1  20(%esp)
+#define EBXSAVE 24(%esp)
 #define LOCAL5  36(%esp)
+
+#ifdef ACCURATE_ROUNDING
+	#undef _EBX_
+	#define _EBX_ %eax
+	GET_GOT
+	/* FIXME */
+#if PIC
+	movl _EBX_, EBXSAVE
+#endif
+#endif
 	movl OUT,%esi
 	movl %esi,LOCAL0 /* save buffer start (samples pointer) to another local var */
 	movl CHANNEL,%ebx
@@ -93,7 +122,7 @@ ASM_NAME(synth_1to1_3dnow_asm):
 	leal 1088(,%eax,4),%eax
 	addl %ebx,%eax
 	pushl %eax
-	call ASM_NAME(dct64_3dnow)
+	call FUNC(INT123_dct64_3dnow)
 	addl $12,%esp
 	jmp .L29
 .L28:
@@ -107,7 +136,7 @@ ASM_NAME(synth_1to1_3dnow_asm):
 	sall $2,%esi
 	leal (%ecx,%edx,4),%eax
 	pushl %eax
-	call ASM_NAME(dct64_3dnow)
+	call FUNC(INT123_dct64_3dnow)
 	addl $12,%esp
 	movl %esi,LOCAL1
 .L29:
@@ -117,10 +146,15 @@ ASM_NAME(synth_1to1_3dnow_asm):
 	subl LOCAL1,%edx
 	movl LOCAL0,%edi
 
+	pcmpeqb %mm7,%mm7
+	pslld $31,%mm7
 	movq (%edx),%mm0
 	movq (%ebx),%mm1
 	ALIGN32
 .L33:
+#if defined(ACCURATE_ROUNDING) && defined(PIC)
+	movl EBXSAVE, _EBX_
+#endif
 	movq 8(%edx),%mm3
 	pfmul %mm1,%mm0
 	movq 8(%ebx),%mm4
@@ -158,14 +192,23 @@ ASM_NAME(synth_1to1_3dnow_asm):
 	psrlq $32,%mm3
 	pfsub %mm3,%mm2
 	incl %ebp
+#ifdef ACCURATE_ROUNDING
+	pfmin LOCAL_VAR(max_s16),%mm2
+	pfmax LOCAL_VAR(min_s16),%mm2
+	pfadd LOCAL_VAR(ftoi_magic),%mm2
+#else
 	pf2id %mm2,%mm2
 	packssdw %mm2,%mm2
+#endif
 	movd %mm2,%eax
 	movw %ax,0(%edi)
 	addl $4,%edi
 	decl %ecx
 	jnz .L33
 
+#if defined(ACCURATE_ROUNDING) && defined(PIC)
+	movl EBXSAVE, _EBX_
+#endif
 	movd (%ebx),%mm0
 	movd (%edx),%mm1
 	punpckldq 8(%ebx),%mm0
@@ -190,8 +233,14 @@ ASM_NAME(synth_1to1_3dnow_asm):
 	pfmul %mm2,%mm1
 	pfadd %mm1,%mm0
 	pfacc %mm1,%mm0
+#ifdef ACCURATE_ROUNDING
+	pfmin LOCAL_VAR(max_s16),%mm0
+	pfmax LOCAL_VAR(min_s16),%mm0
+	pfadd LOCAL_VAR(ftoi_magic),%mm0
+#else
 	pf2id %mm0,%mm0
 	packssdw %mm0,%mm0
+#endif
 	movd %mm0,%eax
 	movw %ax,0(%edi)
 	incl %ebp
@@ -208,6 +257,9 @@ ASM_NAME(synth_1to1_3dnow_asm):
 	punpckldq -8(%edx),%mm1
 	ALIGN32
 .L46:
+#if defined(ACCURATE_ROUNDING) && defined(PIC)
+	movl EBXSAVE, _EBX_
+#endif
 	movd 8(%ebx),%mm3
 	movd -12(%edx),%mm4
 	pfmul %mm1,%mm0
@@ -259,11 +311,15 @@ ASM_NAME(synth_1to1_3dnow_asm):
 	pfadd %mm5,%mm3
 	pfacc %mm3,%mm3
 	incl %ebp
+	pxor %mm7,%mm3
+#ifdef ACCURATE_ROUNDING
+	pfmin LOCAL_VAR(max_s16),%mm3
+	pfmax LOCAL_VAR(min_s16),%mm3
+	pfadd LOCAL_VAR(ftoi_magic),%mm3
+#else
 	pf2id %mm3,%mm3
-	movd %mm3,%eax
-	negl %eax
-	movd %eax,%mm3
 	packssdw %mm3,%mm3
+#endif
 	movd %mm3,%eax
 	movw %ax,(%edi)
 	addl $4,%edi
@@ -279,7 +335,11 @@ ASM_NAME(synth_1to1_3dnow_asm):
 	addl $24,%esp
 	ret
 
-/* Mark non-executable stack. */
-#if defined(__linux__) && defined(__ELF__)
-.section .note.GNU-stack,"",%progbits
+#if defined(PIC) && defined(__APPLE__)
+	.section __IMPORT,__jump_table,symbol_stubs,self_modifying_code+pure_instructions,5
+FUNC(INT123_dct64_3dnow):
+	.indirect_symbol ASM_NAME(INT123_dct64_3dnow)
+	hlt ; hlt ; hlt ; hlt ; hlt
 #endif
+
+NONEXEC_STACK

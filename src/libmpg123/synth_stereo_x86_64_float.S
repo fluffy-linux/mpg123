@@ -8,19 +8,30 @@
 
 #include "mangle.h"
 
+#ifdef IS_MSABI
+/* short *window; */
+#define WINDOW %r10
+/* short *b0l; */
+#define B0L %rdx
+/* short *b0r; */
+#define B0R %r8
+/* short *samples; */
+#define SAMPLES %r9
+#else
 /* real *window; */
 #define WINDOW %rdi
 /* real *b0l; */
 #define B0L %rsi
 /* real *b0r; */
-#define B0R %r8
+#define B0R %rdx
 /* real *samples; */
-#define SAMPLES %rdx
+#define SAMPLES %r9
+#endif
 
-#define XMMREG_SCALE (%r9)  /* {1/32768.0, 1/32768.0, 1/32768.0, 1/32768.0} */
+#define XMMREG_SCALE (%r11)  /* {1/32768.0, 1/32768.0, 1/32768.0, 1/32768.0} */
 
 /*
-	int synth_1to1_real_stereo_x86_64_asm(real *window, real *b0l, real *b0r, real *samples, int bo1);
+	int synth_1to1_real_s_x86_64_asm(real *window, real *b0l, real *b0r, real *samples, int bo1);
 	return value: number of clipped samples (0)
 */
 
@@ -30,30 +41,49 @@
 	.data
 #endif
 	ALIGN32
-ASM_NAME(scale_x86_64):
+ASM_NAME(INT123_scale_x86_64):
 	.long   939524096
 	.long   939524096
 	.long   939524096
 	.long   939524096
 	.text
-	ALIGN16,,15
-.globl ASM_NAME(synth_1to1_real_stereo_x86_64_asm)
-ASM_NAME(synth_1to1_real_stereo_x86_64_asm):
+	ALIGN16
+.globl ASM_NAME(INT123_synth_1to1_real_s_x86_64_asm)
+ASM_NAME(INT123_synth_1to1_real_s_x86_64_asm):
+#ifdef IS_MSABI /* should save xmm6-15 */
+	movl		40(%rsp), %eax /* 5th argument; placed after 32-byte shadow space */
+	subq		$168, %rsp /* stack alignment + 10 xmm registers */
+	movaps		%xmm6, (%rsp)
+	movaps		%xmm7, 16(%rsp)
+	movaps		%xmm8, 32(%rsp)
+	movaps		%xmm9, 48(%rsp)
+	movaps		%xmm10, 64(%rsp)
+	movaps		%xmm11, 80(%rsp)
+	movaps		%xmm12, 96(%rsp)
+	movaps		%xmm13, 112(%rsp)
+	movaps		%xmm14, 128(%rsp)
+	movaps		%xmm15, 144(%rsp)
+#endif
+
+	leaq		ASM_NAME(INT123_scale_x86_64)(%rip), %r11
 	
-	leaq		ASM_NAME(scale_x86_64)(%rip), %r9
-	
+#ifdef IS_MSABI
+	shlq		$32, %rax
+	shrq		$30, %rax
+	movq		%rcx, %r10
+#else
 	movq		%r8, %rax
 	shlq		$32, %rax
 	shrq		$30, %rax
-	movq		%rdx, %r8
-	movq		%rcx, %rdx
+	movq		%rcx, %r9
+#endif
 	leaq		64(WINDOW), WINDOW
 	subq		%rax, WINDOW
 
 	movl		$4, %ecx
 	
 	ALIGN16
-Loop_start_1:
+1:
 	movups		(WINDOW), %xmm8
 	movups		16(WINDOW), %xmm1
 	movups		32(WINDOW), %xmm2
@@ -196,12 +226,12 @@ Loop_start_1:
 	
 	leaq		32(SAMPLES), SAMPLES
 	decl		%ecx
-	jnz			Loop_start_1
+	jnz			1b
 	
 	movl		$4, %ecx
 	
 	ALIGN16
-Loop_start_2:
+1:
 	movups		(WINDOW), %xmm8
 	movups		16(WINDOW), %xmm1
 	movups		32(WINDOW), %xmm2
@@ -344,13 +374,23 @@ Loop_start_2:
 	
 	leaq		32(SAMPLES), SAMPLES
 	decl		%ecx
-	jnz			Loop_start_2
+	jnz			1b
 	
 	xorl		%eax, %eax
 	
+#ifdef IS_MSABI
+	movaps		(%rsp), %xmm6
+	movaps		16(%rsp), %xmm7
+	movaps		32(%rsp), %xmm8
+	movaps		48(%rsp), %xmm9
+	movaps		64(%rsp), %xmm10
+	movaps		80(%rsp), %xmm11
+	movaps		96(%rsp), %xmm12
+	movaps		112(%rsp), %xmm13
+	movaps		128(%rsp), %xmm14
+	movaps		144(%rsp), %xmm15
+	addq		$168, %rsp
+#endif
 	ret
 
-/* Mark non-executable stack. */
-#if defined(__linux__) && defined(__ELF__)
-.section .note.GNU-stack,"",%progbits
-#endif
+NONEXEC_STACK

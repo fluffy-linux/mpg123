@@ -13,16 +13,31 @@
 #include "frame.h"
 
 #ifdef NO_ID3V2
-# define init_id3(fr)
-# define exit_id3(fr)
-# define reset_id3(fr)
-# define id3_link(fr)
+# ifdef INT123_init_id3
+#  undef INT123_init_id3
+# endif
+# define INT123_init_id3(fr)
+# ifdef INT123_exit_id3
+#  undef INT123_exit_id3
+# endif
+# define INT123_exit_id3(fr)
+# ifdef INT123_reset_id3
+#  undef INT123_reset_id3
+# endif
+# define INT123_reset_id3(fr)
+# ifdef INT123_id3_link
+#  undef INT123_id3_link
+# endif
+# define INT123_id3_link(fr)
 #else
-void init_id3(mpg123_handle *fr);
-void exit_id3(mpg123_handle *fr);
-void reset_id3(mpg123_handle *fr);
-void id3_link(mpg123_handle *fr);
+void INT123_init_id3(mpg123_handle *fr);
+void INT123_exit_id3(mpg123_handle *fr);
+void INT123_reset_id3(mpg123_handle *fr);
+void INT123_id3_link(mpg123_handle *fr);
 #endif
-int  parse_new_id3(mpg123_handle *fr, unsigned long first4bytes);
+int  INT123_parse_new_id3(mpg123_handle *fr, unsigned long first4bytes);
+/* Convert text from some ID3 encoding to UTf-8.
+   On error, sb->fill is 0. The noquiet flag enables warning/error messages. */
+void INT123_id3_to_utf8(mpg123_string *sb, unsigned char encoding, const unsigned char *source, size_t source_size, int noquiet);
 
 #endif

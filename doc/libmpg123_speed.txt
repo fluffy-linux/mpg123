@@ -1,3 +1,7 @@
+This is historic... one should make a new investigation.
+What I can say that a quick test of pre0.59s versus 1.7.3 with generic decoder on my x86-64 GNU/Linux box is not able to call a winner (or looser, for that matter).
+Though, 1.8.0 will make the new libmpg123 a winner, because there is new optimization code going on!
+
 The move to libmpg123 means some more code separation / interfacing and especially the move of any local static variables into the mpg123_handle to make multiple stream handling possible.
 That may very well have an impact on performance of the mpg123 decoder.
 I made some tests, even using gcc's -pg option and gprof, with mixed result: SSE and MMX on my Thinkpad X31 are slower, especially the asm synth funtion, while the generic code is fine.
@@ -64,6 +68,16 @@ You can't really make a decision there. It's tight.
 What worries me a bit is the total loose of 3DNow against MMX - should it be that drastic?
 Well, it's higher quality, at least.
 
+
+Addendum: The game on an K6-3+
+
+On mpg123 < 1.8.0, he 3DNowExt decoder used to be slower than the 3DNow decoder. Only recently it has been observed, that the simplification of the runtime decoder choice code sped up that one significantly, towards the same performance level as the single-decoder build of mpg123 1.6.4 (-with-cpu=3dnowext_alone having broken build in later versions:-/).
+We are talking about a difference of 20% here... there is something special about the K6-3+ that makes is that sensitive to how the function pointers get thrown around.
+
+Example numbers: Dynamic x86 build of 1.6.4, 3DNowExt needs 5.9 s, 3DNow 5.6 s.
+3DNowExt-only build: 4.9 s
+3DNow-only build: 5.6 s
+Now... dynamic build of mpg123 trunk of 2010-05-24: 3DNowExt 4.9 s, 3DNow 5.6 s. That's how it should be. One might investigate how exactly the old ways before mpg123 1.8 worked against the K6-3+ ... possibly helping performance issues seen with the mpg123 coded for MPlayer on that CPU.
 
 -- 
 Thomas.

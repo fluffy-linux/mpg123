@@ -12,6 +12,9 @@
 
 #ifndef _HTTPGET_H_
 #define _HTTPGET_H_
+#include "mpg123.h"
+
+#include "net123.h"
 
 /* Pulled in by mpg123app.h! */
 
@@ -37,12 +40,26 @@ void httpdata_free(struct httpdata *e);
 #define IS_LIST 2
 #define IS_M3U  4
 #define IS_PLS  8
+
+#define HTTP_MAX_RELOCATIONS 20
+
 int debunk_mime(const char* mime);
 
-extern char *proxyurl;
-extern unsigned long proxyip;
-/* takes url and content type string address, opens resource, returns fd for data, allocates and sets content type */
-extern int http_open (char* url, struct httpdata *hd);
-extern char *httpauth;
+/*Previously static functions, shared for win32_net_support */
+int proxy_init(struct httpdata *hd);
+int translate_url(const char *url, mpg123_string *purl);
+size_t accept_length(void);
+int fill_request(mpg123_string *request, mpg123_string *host, mpg123_string *port, mpg123_string *httpauth1, const char * const *client_head);
+void get_header_string(mpg123_string *response, const char *fieldname, mpg123_string *store);
+char *get_header_val(const char *hname, mpg123_string *response);
+
+#define icy_yes "Icy-MetaData: 1"
+#define icy_no "Icy-MetaData: 0"
+
+// Append an accept header line to the string, without line end.
+int append_accept(mpg123_string *s);
+
+// Open HTTP URL with internal network code.
+int http_open(const char* url, struct httpdata *hd, const char * const *client_head);
 
 #endif

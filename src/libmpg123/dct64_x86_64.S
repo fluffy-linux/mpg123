@@ -8,12 +8,21 @@
 
 #include "mangle.h"
 
+#ifdef IS_MSABI
+/* short *out0 */
+#define ARG0 %r9
+/* short *out1 */
+#define ARG1 %rdx
+/* real *samples */
+#define ARG2 %r8
+#else
 /* short *out0 */
 #define ARG0 %rdi
 /* short *out1 */
 #define ARG1 %rsi
 /* real *samples */
 #define ARG2 %rdx
+#endif
 
 /*
 	void dct64_x86_64(short *out0, short *out1, real *samples);
@@ -25,7 +34,7 @@
 	.data
 #endif
 	ALIGN32
-ASM_NAME(costab_x86_64):
+ASM_NAME(INT123_costab_x86_64):
 	.long 1056974725
 	.long 1057056395
 	.long 1057223771
@@ -59,11 +68,25 @@ ASM_NAME(costab_x86_64):
 	.long 1060439283
 	.long 0
 	.text
-	ALIGN16,,15
-.globl ASM_NAME(dct64_x86_64)
-ASM_NAME(dct64_x86_64):
+	ALIGN16
+.globl ASM_NAME(INT123_dct64_x86_64)
+ASM_NAME(INT123_dct64_x86_64):
+#ifdef IS_MSABI /* should save xmm6-15 */
+	movq		%rcx, ARG0
+	subq		$168, %rsp /* stack alignment + 10 xmm registers */
+	movaps		%xmm6, (%rsp)
+	movaps		%xmm7, 16(%rsp)
+	movaps		%xmm8, 32(%rsp)
+	movaps		%xmm9, 48(%rsp)
+	movaps		%xmm10, 64(%rsp)
+	movaps		%xmm11, 80(%rsp)
+	movaps		%xmm12, 96(%rsp)
+	movaps		%xmm13, 112(%rsp)
+	movaps		%xmm14, 128(%rsp)
+	movaps		%xmm15, 144(%rsp)
+#endif
 
-	leaq		ASM_NAME(costab_x86_64)(%rip), %rcx
+	leaq		ASM_NAME(INT123_costab_x86_64)(%rip), %rcx
 
 	MOVUAPS 	(ARG2), %xmm15
 	MOVUAPS 	16(ARG2), %xmm14
@@ -423,9 +446,19 @@ ASM_NAME(dct64_x86_64):
 	movw		%ax, 416(ARG1)
 	movw		%cx, 480(ARG1)
 	
+#ifdef IS_MSABI
+	movaps		(%rsp), %xmm6
+	movaps		16(%rsp), %xmm7
+	movaps		32(%rsp), %xmm8
+	movaps		48(%rsp), %xmm9
+	movaps		64(%rsp), %xmm10
+	movaps		80(%rsp), %xmm11
+	movaps		96(%rsp), %xmm12
+	movaps		112(%rsp), %xmm13
+	movaps		128(%rsp), %xmm14
+	movaps		144(%rsp), %xmm15
+	addq		$168, %rsp
+#endif
 	ret
 
-/* Mark non-executable stack. */
-#if defined(__linux__) && defined(__ELF__)
-.section .note.GNU-stack,"",%progbits
-#endif
+NONEXEC_STACK

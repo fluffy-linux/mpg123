@@ -1,5 +1,5 @@
 /*
-	synth_ntom.h: ntom-resampling synth functions
+
 
 	This header is used multiple times to create different variants of this function.
 	Hint: MONO_NAME, MONO2STEREO_NAME, SYNTH_NAME and SAMPLE_T as well as WRITE_SAMPLE do vary.
@@ -72,34 +72,34 @@ int SYNTH_NAME(real *bandPtr,int channel, mpg123_handle *fr, int final)
 	int clip = 0; 
 	int bo1;
 	int ntom;
-
-	if(fr->have_eq_settings) do_equalizer(bandPtr,channel,fr->equalizer);
-
+#ifndef NO_EQUALIZER
+	if(fr->have_eq_settings) INT123_do_equalizer(bandPtr,channel,fr->equalizer);
+#endif
 	if(!channel)
 	{
 		fr->bo--;
 		fr->bo &= 0xf;
 		buf = fr->real_buffs[0];
-		ntom = fr->ntom_val[1] = fr->ntom_val[0];
+		ntom = fr->INT123_ntom_val[1] = fr->INT123_ntom_val[0];
 	}
 	else
 	{
 		samples++;
 		buf = fr->real_buffs[1];
-		ntom = fr->ntom_val[1];
+		ntom = fr->INT123_ntom_val[1];
 	}
 
 	if(fr->bo & 0x1)
 	{
 		b0 = buf[0];
 		bo1 = fr->bo;
-		dct64(buf[1]+((fr->bo+1)&0xf),buf[0]+fr->bo,bandPtr);
+		INT123_dct64(buf[1]+((fr->bo+1)&0xf),buf[0]+fr->bo,bandPtr);
 	}
 	else
 	{
 		b0 = buf[1];
 		bo1 = fr->bo+1;
-		dct64(buf[0]+fr->bo,buf[1]+fr->bo+1,bandPtr);
+		INT123_dct64(buf[0]+fr->bo,buf[1]+fr->bo+1,bandPtr);
 	}
 
 	{
@@ -118,22 +118,22 @@ int SYNTH_NAME(real *bandPtr,int channel, mpg123_handle *fr, int final)
 				continue;
 			}
 
-			sum  = REAL_MUL(*window++, *b0++);
-			sum -= REAL_MUL(*window++, *b0++);
-			sum += REAL_MUL(*window++, *b0++);
-			sum -= REAL_MUL(*window++, *b0++);
-			sum += REAL_MUL(*window++, *b0++);
-			sum -= REAL_MUL(*window++, *b0++);
-			sum += REAL_MUL(*window++, *b0++);
-			sum -= REAL_MUL(*window++, *b0++);
-			sum += REAL_MUL(*window++, *b0++);
-			sum -= REAL_MUL(*window++, *b0++);
-			sum += REAL_MUL(*window++, *b0++);
-			sum -= REAL_MUL(*window++, *b0++);
-			sum += REAL_MUL(*window++, *b0++);
-			sum -= REAL_MUL(*window++, *b0++);
-			sum += REAL_MUL(*window++, *b0++);
-			sum -= REAL_MUL(*window++, *b0++);
+			sum  = REAL_MUL_SYNTH(*window++, *b0++);
+			sum -= REAL_MUL_SYNTH(*window++, *b0++);
+			sum += REAL_MUL_SYNTH(*window++, *b0++);
+			sum -= REAL_MUL_SYNTH(*window++, *b0++);
+			sum += REAL_MUL_SYNTH(*window++, *b0++);
+			sum -= REAL_MUL_SYNTH(*window++, *b0++);
+			sum += REAL_MUL_SYNTH(*window++, *b0++);
+			sum -= REAL_MUL_SYNTH(*window++, *b0++);
+			sum += REAL_MUL_SYNTH(*window++, *b0++);
+			sum -= REAL_MUL_SYNTH(*window++, *b0++);
+			sum += REAL_MUL_SYNTH(*window++, *b0++);
+			sum -= REAL_MUL_SYNTH(*window++, *b0++);
+			sum += REAL_MUL_SYNTH(*window++, *b0++);
+			sum -= REAL_MUL_SYNTH(*window++, *b0++);
+			sum += REAL_MUL_SYNTH(*window++, *b0++);
+			sum -= REAL_MUL_SYNTH(*window++, *b0++);
 
 			while(ntom >= NTOM_MUL)
 			{
@@ -147,14 +147,14 @@ int SYNTH_NAME(real *bandPtr,int channel, mpg123_handle *fr, int final)
 		if(ntom >= NTOM_MUL)
 		{
 			real sum;
-			sum  = REAL_MUL(window[0x0], b0[0x0]);
-			sum += REAL_MUL(window[0x2], b0[0x2]);
-			sum += REAL_MUL(window[0x4], b0[0x4]);
-			sum += REAL_MUL(window[0x6], b0[0x6]);
-			sum += REAL_MUL(window[0x8], b0[0x8]);
-			sum += REAL_MUL(window[0xA], b0[0xA]);
-			sum += REAL_MUL(window[0xC], b0[0xC]);
-			sum += REAL_MUL(window[0xE], b0[0xE]);
+			sum  = REAL_MUL_SYNTH(window[0x0], b0[0x0]);
+			sum += REAL_MUL_SYNTH(window[0x2], b0[0x2]);
+			sum += REAL_MUL_SYNTH(window[0x4], b0[0x4]);
+			sum += REAL_MUL_SYNTH(window[0x6], b0[0x6]);
+			sum += REAL_MUL_SYNTH(window[0x8], b0[0x8]);
+			sum += REAL_MUL_SYNTH(window[0xA], b0[0xA]);
+			sum += REAL_MUL_SYNTH(window[0xC], b0[0xC]);
+			sum += REAL_MUL_SYNTH(window[0xE], b0[0xE]);
 
 			while(ntom >= NTOM_MUL)
 			{
@@ -179,22 +179,22 @@ int SYNTH_NAME(real *bandPtr,int channel, mpg123_handle *fr, int final)
 				continue;
 			}
 
-			sum = REAL_MUL(-*(--window), *b0++);
-			sum -= REAL_MUL(*(--window), *b0++);
-			sum -= REAL_MUL(*(--window), *b0++);
-			sum -= REAL_MUL(*(--window), *b0++);
-			sum -= REAL_MUL(*(--window), *b0++);
-			sum -= REAL_MUL(*(--window), *b0++);
-			sum -= REAL_MUL(*(--window), *b0++);
-			sum -= REAL_MUL(*(--window), *b0++);
-			sum -= REAL_MUL(*(--window), *b0++);
-			sum -= REAL_MUL(*(--window), *b0++);
-			sum -= REAL_MUL(*(--window), *b0++);
-			sum -= REAL_MUL(*(--window), *b0++);
-			sum -= REAL_MUL(*(--window), *b0++);
-			sum -= REAL_MUL(*(--window), *b0++);
-			sum -= REAL_MUL(*(--window), *b0++);
-			sum -= REAL_MUL(*(--window), *b0++);
+			sum = REAL_MUL_SYNTH(-*(--window), *b0++);
+			sum -= REAL_MUL_SYNTH(*(--window), *b0++);
+			sum -= REAL_MUL_SYNTH(*(--window), *b0++);
+			sum -= REAL_MUL_SYNTH(*(--window), *b0++);
+			sum -= REAL_MUL_SYNTH(*(--window), *b0++);
+			sum -= REAL_MUL_SYNTH(*(--window), *b0++);
+			sum -= REAL_MUL_SYNTH(*(--window), *b0++);
+			sum -= REAL_MUL_SYNTH(*(--window), *b0++);
+			sum -= REAL_MUL_SYNTH(*(--window), *b0++);
+			sum -= REAL_MUL_SYNTH(*(--window), *b0++);
+			sum -= REAL_MUL_SYNTH(*(--window), *b0++);
+			sum -= REAL_MUL_SYNTH(*(--window), *b0++);
+			sum -= REAL_MUL_SYNTH(*(--window), *b0++);
+			sum -= REAL_MUL_SYNTH(*(--window), *b0++);
+			sum -= REAL_MUL_SYNTH(*(--window), *b0++);
+			sum -= REAL_MUL_SYNTH(*(--window), *b0++);
 
 			while(ntom >= NTOM_MUL)
 			{
@@ -205,7 +205,7 @@ int SYNTH_NAME(real *bandPtr,int channel, mpg123_handle *fr, int final)
 		}
 	}
 
-	fr->ntom_val[channel] = ntom;
+	fr->INT123_ntom_val[channel] = ntom;
 	if(final) fr->buffer.fill = ((unsigned char *) samples - fr->buffer.data - (channel ? sizeof(SAMPLE_T) : 0));
 
 	return clip;

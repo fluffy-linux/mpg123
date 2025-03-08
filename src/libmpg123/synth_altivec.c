@@ -255,16 +255,16 @@
 	vsum4 = vec_mergel(v3,v4); \
 	vsum8 = vec_mergel(v7,v8);
 
-int synth_1to1_altivec(real *bandPtr,int channel,mpg123_handle *fr, int final)
+int INT123_synth_1to1_altivec(real *bandPtr,int channel,mpg123_handle *fr, int final)
 {
 	short *samples = (short *) (fr->buffer.data+fr->buffer.fill);
 	
 	real *b0, **buf;
 	int clip; 
 	int bo1;
-	
-	if(fr->have_eq_settings) do_equalizer(bandPtr,channel,fr->equalizer);
-	
+#ifndef NO_EQUALIZER
+	if(fr->have_eq_settings) INT123_do_equalizer(bandPtr,channel,fr->equalizer);
+#endif
 	if(!channel)
 	{
 		fr->bo--;
@@ -281,13 +281,13 @@ int synth_1to1_altivec(real *bandPtr,int channel,mpg123_handle *fr, int final)
 	{
 		b0 = buf[0];
 		bo1 = fr->bo;
-		dct64_altivec(buf[1]+((fr->bo+1)&0xf),buf[0]+fr->bo,bandPtr);
+		INT123_dct64_altivec(buf[1]+((fr->bo+1)&0xf),buf[0]+fr->bo,bandPtr);
 	}
 	else
 	{
 		b0 = buf[1];
 		bo1 = fr->bo+1;
-		dct64_altivec(buf[0]+fr->bo,buf[1]+fr->bo+1,bandPtr);
+		INT123_dct64_altivec(buf[0]+fr->bo,buf[1]+fr->bo+1,bandPtr);
 	}
 	
 	
@@ -326,7 +326,8 @@ int synth_1to1_altivec(real *bandPtr,int channel,mpg123_handle *fr, int final)
 			v9 = vec_sub(v7,v8);
 			vsum = vec_add(vsum,v9);
 			
-			v3 = (vector float)vec_cts(vsum,0);
+			v3 = vec_round(vsum);
+			v3 = (vector float)vec_cts(v3,0);
 			v1 = (vector float)vec_cmpgt(vsum,vmax);
 			v2 = (vector float)vec_cmplt(vsum,vmin);
 			vsample1 = vec_ld(0,samples);
@@ -355,7 +356,8 @@ int synth_1to1_altivec(real *bandPtr,int channel,mpg123_handle *fr, int final)
 			v9 = vec_add(v7,v8);
 			vsum = vec_add(vsum,v9);
 			
-			v3 = (vector float)vec_cts(vsum,0);
+			v3 = vec_round(vsum);
+			v3 = (vector float)vec_cts(v3,0);
 			v1 = (vector float)vec_cmpgt(vsum,vmax);
 			v2 = (vector float)vec_cmplt(vsum,vmin);
 			vsample1 = vec_ld(0,samples);
@@ -384,20 +386,20 @@ int synth_1to1_altivec(real *bandPtr,int channel,mpg123_handle *fr, int final)
 	return clip;
 }
 
-int synth_1to1_stereo_altivec(real *bandPtr_l, real *bandPtr_r, mpg123_handle *fr)
+int INT123_synth_1to1_stereo_altivec(real *bandPtr_l, real *bandPtr_r, mpg123_handle *fr)
 {
 	short *samples = (short *) (fr->buffer.data+fr->buffer.fill);
 	
 	real *b0l, *b0r, **bufl, **bufr;
 	int clip; 
 	int bo1;
-	
+#ifndef NO_EQUALIZER
 	if(fr->have_eq_settings)
 	{
-		do_equalizer(bandPtr_l,0,fr->equalizer);
-		do_equalizer(bandPtr_r,1,fr->equalizer);
+		INT123_do_equalizer(bandPtr_l,0,fr->equalizer);
+		INT123_do_equalizer(bandPtr_r,1,fr->equalizer);
 	}
-	
+#endif
 	fr->bo--;
 	fr->bo &= 0xf;
 	bufl = fr->real_buffs[0];
@@ -408,16 +410,16 @@ int synth_1to1_stereo_altivec(real *bandPtr_l, real *bandPtr_r, mpg123_handle *f
 		b0l = bufl[0];
 		b0r = bufr[0];
 		bo1 = fr->bo;
-		dct64_altivec(bufl[1]+((fr->bo+1)&0xf),bufl[0]+fr->bo,bandPtr_l);
-		dct64_altivec(bufr[1]+((fr->bo+1)&0xf),bufr[0]+fr->bo,bandPtr_r);
+		INT123_dct64_altivec(bufl[1]+((fr->bo+1)&0xf),bufl[0]+fr->bo,bandPtr_l);
+		INT123_dct64_altivec(bufr[1]+((fr->bo+1)&0xf),bufr[0]+fr->bo,bandPtr_r);
 	}
 	else
 	{
 		b0l = bufl[1];
 		b0r = bufr[1];
 		bo1 = fr->bo+1;
-		dct64_altivec(bufl[0]+fr->bo,bufl[1]+fr->bo+1,bandPtr_l);
-		dct64_altivec(bufr[0]+fr->bo,bufr[1]+fr->bo+1,bandPtr_r);
+		INT123_dct64_altivec(bufl[0]+fr->bo,bufl[1]+fr->bo+1,bandPtr_l);
+		INT123_dct64_altivec(bufr[0]+fr->bo,bufr[1]+fr->bo+1,bandPtr_r);
 	}
 	
 	
@@ -457,8 +459,10 @@ int synth_1to1_stereo_altivec(real *bandPtr_l, real *bandPtr_r, mpg123_handle *f
 			vsum = vec_add(vsum,vsum3);
 			vsum2 = vec_add(vsum2,vsum4);
 			
-			v1 = (vector float)vec_cts(vsum,0);
-			v2 = (vector float)vec_cts(vsum2,0);
+			v1 = vec_round(vsum);
+			v2 = vec_round(vsum2);
+			v1 = (vector float)vec_cts(v1,0);
+			v2 = (vector float)vec_cts(v2,0);
 			v3 = vec_mergeh(v1, v2);
 			v4 = vec_mergel(v1, v2);
 			v5 = (vector float)vec_packs((vector signed int)v3,(vector signed int)v4);
@@ -492,8 +496,10 @@ int synth_1to1_stereo_altivec(real *bandPtr_l, real *bandPtr_r, mpg123_handle *f
 			vsum = vec_add(vsum,vsum3);
 			vsum2 = vec_add(vsum2,vsum4);
 			
-			v1 = (vector float)vec_cts(vsum,0);
-			v2 = (vector float)vec_cts(vsum2,0);
+			v1 = vec_round(vsum);
+			v2 = vec_round(vsum2);
+			v1 = (vector float)vec_cts(v1,0);
+			v2 = (vector float)vec_cts(v2,0);
 			v3 = vec_mergeh(v1, v2);
 			v4 = vec_mergel(v1, v2);
 			v5 = (vector float)vec_packs((vector signed int)v3,(vector signed int)v4);
@@ -531,15 +537,15 @@ int synth_1to1_stereo_altivec(real *bandPtr_l, real *bandPtr_r, mpg123_handle *f
 	return clip;
 }
 
-int synth_1to1_real_altivec(real *bandPtr,int channel,mpg123_handle *fr, int final)
+int INT123_synth_1to1_real_altivec(real *bandPtr,int channel,mpg123_handle *fr, int final)
 {
 	real *samples = (real *) (fr->buffer.data+fr->buffer.fill);
 	
 	real *b0, **buf;
 	int bo1;
-	
-	if(fr->have_eq_settings) do_equalizer(bandPtr,channel,fr->equalizer);
-	
+#ifndef NO_EQUALIZER
+	if(fr->have_eq_settings) INT123_do_equalizer(bandPtr,channel,fr->equalizer);
+#endif
 	if(!channel)
 	{
 		fr->bo--;
@@ -556,13 +562,13 @@ int synth_1to1_real_altivec(real *bandPtr,int channel,mpg123_handle *fr, int fin
 	{
 		b0 = buf[0];
 		bo1 = fr->bo;
-		dct64_altivec(buf[1]+((fr->bo+1)&0xf),buf[0]+fr->bo,bandPtr);
+		INT123_dct64_altivec(buf[1]+((fr->bo+1)&0xf),buf[0]+fr->bo,bandPtr);
 	}
 	else
 	{
 		b0 = buf[1];
 		bo1 = fr->bo+1;
-		dct64_altivec(buf[0]+fr->bo,buf[1]+fr->bo+1,bandPtr);
+		INT123_dct64_altivec(buf[0]+fr->bo,buf[1]+fr->bo+1,bandPtr);
 	}
 	
 	
@@ -647,19 +653,19 @@ int synth_1to1_real_altivec(real *bandPtr,int channel,mpg123_handle *fr, int fin
 	return 0;
 }
 
-int synth_1to1_real_stereo_altivec(real *bandPtr_l, real *bandPtr_r, mpg123_handle *fr)
+int INT123_synth_1to1_fltst_altivec(real *bandPtr_l, real *bandPtr_r, mpg123_handle *fr)
 {
 	real *samples = (real *) (fr->buffer.data+fr->buffer.fill);
 	
 	real *b0l, *b0r, **bufl, **bufr;
 	int bo1;
-	
+#ifndef NO_EQUALIZER
 	if(fr->have_eq_settings)
 	{
-		do_equalizer(bandPtr_l,0,fr->equalizer);
-		do_equalizer(bandPtr_r,1,fr->equalizer);
+		INT123_do_equalizer(bandPtr_l,0,fr->equalizer);
+		INT123_do_equalizer(bandPtr_r,1,fr->equalizer);
 	}
-	
+#endif
 	fr->bo--;
 	fr->bo &= 0xf;
 	bufl = fr->real_buffs[0];
@@ -670,16 +676,16 @@ int synth_1to1_real_stereo_altivec(real *bandPtr_l, real *bandPtr_r, mpg123_hand
 		b0l = bufl[0];
 		b0r = bufr[0];
 		bo1 = fr->bo;
-		dct64_altivec(bufl[1]+((fr->bo+1)&0xf),bufl[0]+fr->bo,bandPtr_l);
-		dct64_altivec(bufr[1]+((fr->bo+1)&0xf),bufr[0]+fr->bo,bandPtr_r);
+		INT123_dct64_altivec(bufl[1]+((fr->bo+1)&0xf),bufl[0]+fr->bo,bandPtr_l);
+		INT123_dct64_altivec(bufr[1]+((fr->bo+1)&0xf),bufr[0]+fr->bo,bandPtr_r);
 	}
 	else
 	{
 		b0l = bufl[1];
 		b0r = bufr[1];
 		bo1 = fr->bo+1;
-		dct64_altivec(bufl[0]+fr->bo,bufl[1]+fr->bo+1,bandPtr_l);
-		dct64_altivec(bufr[0]+fr->bo,bufr[1]+fr->bo+1,bandPtr_r);
+		INT123_dct64_altivec(bufl[0]+fr->bo,bufl[1]+fr->bo+1,bandPtr_l);
+		INT123_dct64_altivec(bufr[0]+fr->bo,bufr[1]+fr->bo+1,bandPtr_r);
 	}
 	
 	
@@ -750,8 +756,8 @@ int synth_1to1_real_stereo_altivec(real *bandPtr_l, real *bandPtr_r, mpg123_hand
 		if((size_t)samples & 0xf)
 		{
 			v1 = (vector float)vec_perm(vec_ld(0,samples),vec_ld(0,samples),vec_lvsl(0,samples));
-			v2 = (vector float)vec_perm(vprev,(vector signed short)v1,vperm2);
-			vec_st((vector signed short)v2,0,samples);
+			v2 = (vector float)vec_perm(vprev,v1,vperm2);
+			vec_st(v2,0,samples);
 		}
 	}
 	fr->buffer.fill += 256;
@@ -759,16 +765,16 @@ int synth_1to1_real_stereo_altivec(real *bandPtr_l, real *bandPtr_r, mpg123_hand
 	return 0;
 }
 
-int synth_1to1_s32_altivec(real *bandPtr,int channel,mpg123_handle *fr, int final)
+int INT123_synth_1to1_s32_altivec(real *bandPtr,int channel,mpg123_handle *fr, int final)
 {
 	int32_t *samples = (int32_t *) (fr->buffer.data+fr->buffer.fill);
 	
 	real *b0, **buf;
 	int clip;
 	int bo1;
-	
-	if(fr->have_eq_settings) do_equalizer(bandPtr,channel,fr->equalizer);
-	
+#ifndef NO_EQUALIZER
+	if(fr->have_eq_settings) INT123_do_equalizer(bandPtr,channel,fr->equalizer);
+#endif
 	if(!channel)
 	{
 		fr->bo--;
@@ -785,13 +791,13 @@ int synth_1to1_s32_altivec(real *bandPtr,int channel,mpg123_handle *fr, int fina
 	{
 		b0 = buf[0];
 		bo1 = fr->bo;
-		dct64_altivec(buf[1]+((fr->bo+1)&0xf),buf[0]+fr->bo,bandPtr);
+		INT123_dct64_altivec(buf[1]+((fr->bo+1)&0xf),buf[0]+fr->bo,bandPtr);
 	}
 	else
 	{
 		b0 = buf[1];
 		bo1 = fr->bo+1;
-		dct64_altivec(buf[0]+fr->bo,buf[1]+fr->bo+1,bandPtr);
+		INT123_dct64_altivec(buf[0]+fr->bo,buf[1]+fr->bo+1,bandPtr);
 	}
 	
 	
@@ -901,20 +907,20 @@ int synth_1to1_s32_altivec(real *bandPtr,int channel,mpg123_handle *fr, int fina
 }
 
 
-int synth_1to1_s32_stereo_altivec(real *bandPtr_l, real *bandPtr_r, mpg123_handle *fr)
+int INT123_synth_1to1_s32_stereo_altivec(real *bandPtr_l, real *bandPtr_r, mpg123_handle *fr)
 {
 	int32_t *samples = (int32_t *) (fr->buffer.data+fr->buffer.fill);
 	
 	real *b0l, *b0r, **bufl, **bufr;
 	int clip;
 	int bo1;
-	
+#ifndef NO_EQUALIZER
 	if(fr->have_eq_settings)
 	{
-		do_equalizer(bandPtr_l,0,fr->equalizer);
-		do_equalizer(bandPtr_r,1,fr->equalizer);
+		INT123_do_equalizer(bandPtr_l,0,fr->equalizer);
+		INT123_do_equalizer(bandPtr_r,1,fr->equalizer);
 	}
-	
+#endif
 	fr->bo--;
 	fr->bo &= 0xf;
 	bufl = fr->real_buffs[0];
@@ -925,16 +931,16 @@ int synth_1to1_s32_stereo_altivec(real *bandPtr_l, real *bandPtr_r, mpg123_handl
 		b0l = bufl[0];
 		b0r = bufr[0];
 		bo1 = fr->bo;
-		dct64_altivec(bufl[1]+((fr->bo+1)&0xf),bufl[0]+fr->bo,bandPtr_l);
-		dct64_altivec(bufr[1]+((fr->bo+1)&0xf),bufr[0]+fr->bo,bandPtr_r);
+		INT123_dct64_altivec(bufl[1]+((fr->bo+1)&0xf),bufl[0]+fr->bo,bandPtr_l);
+		INT123_dct64_altivec(bufr[1]+((fr->bo+1)&0xf),bufr[0]+fr->bo,bandPtr_r);
 	}
 	else
 	{
 		b0l = bufl[1];
 		b0r = bufr[1];
 		bo1 = fr->bo+1;
-		dct64_altivec(bufl[0]+fr->bo,bufl[1]+fr->bo+1,bandPtr_l);
-		dct64_altivec(bufr[0]+fr->bo,bufr[1]+fr->bo+1,bandPtr_r);
+		INT123_dct64_altivec(bufl[0]+fr->bo,bufl[1]+fr->bo+1,bandPtr_l);
+		INT123_dct64_altivec(bufr[0]+fr->bo,bufr[1]+fr->bo+1,bandPtr_r);
 	}
 	
 	
@@ -1038,8 +1044,8 @@ int synth_1to1_s32_stereo_altivec(real *bandPtr_l, real *bandPtr_r, mpg123_handl
 		if((size_t)samples & 0xf)
 		{
 			v1 = (vector float)vec_perm(vec_ld(0,samples),vec_ld(0,samples),vec_lvsl(0,samples));
-			v2 = (vector float)vec_perm(vprev,(vector signed short)v1,vperm2);
-			vec_st((vector signed short)v2,0,samples);
+			v2 = (vector float)vec_perm(vprev,v1,vperm2);
+			vec_st((vector signed int)v2,0,samples);
 		}
 		
 		vec_st(vclip,0,clip_tmp);

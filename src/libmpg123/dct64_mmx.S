@@ -11,16 +11,19 @@
 .text
 
 	ALIGN32
-.globl ASM_NAME(dct64_mmx)
-ASM_NAME(dct64_mmx):
+.globl ASM_NAME(INT123_dct64_mmx)
+ASM_NAME(INT123_dct64_mmx):
 
 	xorl %ecx,%ecx
-.globl ASM_NAME(dct64_MMX)
-ASM_NAME(dct64_MMX):
+.globl ASM_NAME(INT123_dct64_MMX)
+ASM_NAME(INT123_dct64_MMX):
 	pushl %ebx
 	pushl %esi
 	pushl %edi
 	subl $256,%esp
+
+	GET_GOT
+
 	movl 280(%esp),%eax
 	flds     (%eax)
 	leal 128(%esp),%edx
@@ -29,7 +32,11 @@ ASM_NAME(dct64_MMX):
 	fstps    (%edx)
 	movl 276(%esp),%edi
 	flds    4(%eax)
-	movl ASM_VALUE(costab_mmxsse),%ebx
+#ifdef PIC_GLOBAL_PTR
+	movl GLOBAL_VAR_PTR(INT123_costab_mmxsse),%ebx
+#else
+	leal GLOBAL_VAR(INT123_costab_mmxsse),%ebx
+#endif
 	fadds 120(%eax)
 	orl %ecx,%ecx
 	fstps   4(%edx)
@@ -808,8 +815,11 @@ ASM_NAME(dct64_MMX):
 	popl %ebx
 	ret
 
-/* Mark non-executable stack. */
-#if defined(__linux__) && defined(__ELF__)
-.section .note.GNU-stack,"",%progbits
+#if defined(PIC) && defined(__APPLE__)
+	.section	__IMPORT,__pointers,non_lazy_symbol_pointers
+L_INT123_costab_mmxsse:
+	.indirect_symbol	ASM_NAME(INT123_costab_mmxsse)
+	.long	0
 #endif
 
+NONEXEC_STACK

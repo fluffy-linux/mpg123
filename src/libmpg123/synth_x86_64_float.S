@@ -8,6 +8,16 @@
 
 #include "mangle.h"
 
+#ifdef IS_MSABI
+/* short *window; */
+#define ARG0 %r10
+/* short *b0; */
+#define ARG1 %rdx
+/* short *samples; */
+#define ARG2 %r8
+/* int bo1; */
+#define ARG3 %r9
+#else
 /* real *window; */
 #define ARG0 %rdi
 /* real *b0; */
@@ -15,7 +25,8 @@
 /* real *samples; */
 #define ARG2 %rdx
 /* int bo1; */
-#define ARG3 %ecx
+#define ARG3 %rcx
+#endif
 
 #define XMMREG_SCALE %xmm15  /* {1/32768.0, 1/32768.0, 1/32768.0, 1/32768.0} */
 
@@ -30,29 +41,39 @@
 	.data
 #endif
 	ALIGN32
-ASM_NAME(scale_x86_64):
+ASM_NAME(INT123_scale_x86_64):
 	.long   939524096
 	.long   939524096
 	.long   939524096
 	.long   939524096
 	.text
-	ALIGN16,,15
-.globl ASM_NAME(synth_1to1_real_x86_64_asm)
-ASM_NAME(synth_1to1_real_x86_64_asm):
-	
-	leaq		ASM_NAME(scale_x86_64)(%rip), %rax
+	ALIGN16
+.globl ASM_NAME(INT123_synth_1to1_real_x86_64_asm)
+ASM_NAME(INT123_synth_1to1_real_x86_64_asm):
+#ifdef IS_MSABI /* should save xmm6-15 */
+	movq		%rcx, ARG0
+	subq		$120, %rsp /* stack alignment + 7 xmm registers */
+	movaps		%xmm6, (%rsp)
+	movaps		%xmm7, 16(%rsp)
+	movaps		%xmm8, 32(%rsp)
+	movaps		%xmm9, 48(%rsp)
+	movaps		%xmm10, 64(%rsp)
+	movaps		%xmm11, 80(%rsp)
+	movaps		%xmm15, 96(%rsp)
+#endif
+
+	leaq		ASM_NAME(INT123_scale_x86_64)(%rip), %rax
 	movaps		(%rax), XMMREG_SCALE
 	
-	movl		ARG3, %eax
-	shll		$2, %eax
-	cltq
+	andq		$0xf, ARG3
+	shlq		$2, ARG3
 	leaq		64(ARG0), ARG0
-	subq		%rax, ARG0
+	subq		ARG3, ARG0
 
 	movl		$4, %ecx
 	
 	ALIGN16
-Loop_start_1:
+1:
 	movups		(ARG0), %xmm8
 	movups		16(ARG0), %xmm1
 	movups		32(ARG0), %xmm2
@@ -133,12 +154,12 @@ Loop_start_1:
 	
 	leaq		32(ARG2), ARG2
 	decl		%ecx
-	jnz			Loop_start_1
+	jnz			1b
 	
 	movl		$4, %ecx
 	
 	ALIGN16
-Loop_start_2:
+1:
 	movups		(ARG0), %xmm8
 	movups		16(ARG0), %xmm1
 	movups		32(ARG0), %xmm2
@@ -219,13 +240,20 @@ Loop_start_2:
 	
 	leaq		32(ARG2), ARG2
 	decl		%ecx
-	jnz			Loop_start_2
+	jnz			1b
 	
 	xorl		%eax, %eax
 	
+#ifdef IS_MSABI
+	movaps		(%rsp), %xmm6
+	movaps		16(%rsp), %xmm7
+	movaps		32(%rsp), %xmm8
+	movaps		48(%rsp), %xmm9
+	movaps		64(%rsp), %xmm10
+	movaps		80(%rsp), %xmm11
+	movaps		96(%rsp), %xmm15
+	addq		$120, %rsp
+#endif
 	ret
 
-/* Mark non-executable stack. */
-#if defined(__linux__) && defined(__ELF__)
-.section .note.GNU-stack,"",%progbits
-#endif
+NONEXEC_STACK

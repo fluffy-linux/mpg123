@@ -33,7 +33,7 @@
 #include "mangle.h"
 
 .data
-#ifndef __APPLE__
+#if !defined (__APPLE__) && !defined (__OS2__)
 .section .rodata
 #endif
 	ALIGN8
@@ -45,8 +45,8 @@
 	ALIGN8
 .text
 /* int synth_1to1_i586_asm(real *bandPtr, int channel, unsigned char *out, unsigned char *buffs, int *bo, real *decwin); */
-.globl ASM_NAME(synth_1to1_i586_asm)
-ASM_NAME(synth_1to1_i586_asm):
+.globl ASM_NAME(INT123_synth_1to1_i586_asm)
+ASM_NAME(INT123_synth_1to1_i586_asm):
 	subl $12,%esp
 	pushl %ebp
 	pushl %edi
@@ -96,7 +96,7 @@ ASM_NAME(synth_1to1_i586_asm):
 	leal (%ecx,%ebp,4),%eax
 .L74:
 	pushl %eax
-	call ASM_NAME(dct64_i386)
+	call FUNC(INT123_dct64_i386)
 	addl $12,%esp
 /* stack now back on track */
 	movl 16(%esp),%edx
@@ -333,7 +333,11 @@ ASM_NAME(synth_1to1_i586_asm):
 	addl $12,%esp
 	ret
 
-/* Mark non-executable stack. */
-#if defined(__linux__) && defined(__ELF__)
-.section .note.GNU-stack,"",%progbits
+#if defined(PIC) && defined(__APPLE__)
+	.section __IMPORT,__jump_table,symbol_stubs,self_modifying_code+pure_instructions,5
+FUNC(INT123_dct64_i386):
+	.indirect_symbol ASM_NAME(INT123_dct64_i386)
+	hlt ; hlt ; hlt ; hlt ; hlt
 #endif
+
+NONEXEC_STACK

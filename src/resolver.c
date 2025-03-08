@@ -2,7 +2,7 @@
 	resolver.c: TCP network stuff, for IPv4 and IPv6
 	Oh, and also some URL parsing... extracting host name and such.
 
-	copyright 2008 by the mpg123 project - free software under the terms of the LGPL 2.1
+	copyright 2008-2023 by the mpg123 project - free software under the terms of the LGPL 2.1
 	see COPYING and AUTHORS files in distribution or http://mpg123.org
 	initially written Thomas Orgis (based on httpget.c)
 
@@ -10,18 +10,25 @@
 	I begin with the outsourcing of IPv4 stuff, then make the stuff generic.
 */
 
+/* Newer glibc is strict about this: getaddrinfo() stuff needs POSIX2K. */
+#define _POSIX_C_SOURCE 200112L
+
 #include "mpg123app.h"
 
 #ifdef NETWORK
-#include "true.h"
+#include "common/true.h"
 #include "resolver.h"
+#if !defined (WANT_WIN32_SOCKETS)
 #include <netdb.h>
 #include <sys/param.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <errno.h>
-#include <fcntl.h>
+#if defined (IPV6) && defined (__OS2__)
+#include <libcx/net.h>
+#endif
+#endif
 #ifdef HAVE_SYS_SELECT_H
 #include <sys/select.h>
 #endif
@@ -32,12 +39,15 @@
 #include <sys/types.h>
 #endif
 #include <unistd.h>
-#include "debug.h"
+#include "common/debug.h"
 
 int split_url(mpg123_string *url, mpg123_string *auth, mpg123_string *host, mpg123_string *port, mpg123_string *path)
 {
 	size_t pos  = 0; /* current position in input URL */
 	size_t pos2 = 0; /* another position in input URL */
+#ifdef IPV6
+	size_t pos3 = 0; /* yet another (for IPv6 port)   */
+#endif
 	char *part  = NULL; /* a part of url we work on */
 	int ret = TRUE; /* return code */
 	/* Zeroing the output strings; not freeing to avoid unnecessary mallocs. */
@@ -88,16 +98,22 @@ int split_url(mpg123_string *url, mpg123_string *auth, mpg123_string *host, mpg1
 		if( (part = strchr(url->p+pos,']')) != NULL)
 		{
 			pos2 = part-url->p;
+			pos3 = pos2+1; /* : after ] */
 		}
 		else { error("Malformed IPv6 URL!"); return FALSE; }
 	}
 	else
+	{
 #endif
 	for(pos2=pos; pos2 < url->fill-1; ++pos2)
 	{
 		char a = url->p[pos2];
 		if( a == ':' || a == '/') break;
 	}
+#ifdef IPV6
+		pos3 = pos2;
+	}
+#endif
 	/* At pos2 there is now either a delimiter or the end. */
 debug4("hostname between %lu and %lu, %lu chars of %s", (unsigned long)pos, (unsigned long)pos2, (unsigned long)(pos2-pos), url->p + pos);
 	if(host != NULL && !mpg123_set_substring(host, url->p, pos, pos2-pos))
@@ -105,7 +121,11 @@ debug4("hostname between %lu and %lu, %lu chars of %s", (unsigned long)pos, (uns
 		error("Cannot set host string (out of mem?).");
 		return FALSE;
 	}
+#ifdef IPV6
+	pos = pos3; /* Look after ], if present. */
+#else
 	pos = pos2;
+#endif
 
 	/* Now for the port... */
 	if(url->p[pos] == ':')
@@ -126,8 +146,11 @@ debug4("hostname between %lu and %lu, %lu chars of %s", (unsigned long)pos, (uns
 		return FALSE;
 	}
 
-	/* Now only the path is left. */
-	if(path) ret = mpg123_set_substring(path, url->p, pos, url->fill-1-pos);
+	/* Now only the path is left.
+	   If there is no path at all, assume "/" */
+	if(path) ret = url->p[pos] == 0
+		? mpg123_set_string(path, "/")
+		: mpg123_set_substring(path, url->p, pos, url->fill-1-pos);
 
 	if(!ret) error("Cannot set path string (out of mem?)");
 
@@ -135,6 +158,7 @@ debug4("hostname between %lu and %lu, %lu chars of %s", (unsigned long)pos, (uns
 }
 
 /* Switch between blocking and non-blocking mode. */
+#if !defined (WANT_WIN32_SOCKETS)
 static void nonblock(int sock)
 {
 	int flags = fcntl(sock, F_GETFL);
@@ -198,13 +222,13 @@ static int timeout_connect(int sockfd, const struct sockaddr *serv_addr, socklen
 			}
 			else
 			{
-				error1("error from select(): %s", strerror(errno));
+				error1("error from select(): %s", INT123_strerror(errno));
 				return -1;
 			}
 		}
 		else
 		{
-			error1("connection failed: %s", strerror(errno));
+			error1("connection failed: %s", INT123_strerror(errno));
 			return err;
 		}
 	}
@@ -212,12 +236,13 @@ static int timeout_connect(int sockfd, const struct sockaddr *serv_addr, socklen
 	{
 		if(connect(sockfd, serv_addr, addrlen))
 		{
-			error1("connecton failed: %s", strerror(errno));
+			error1("connection failed: %s", INT123_strerror(errno));
 			return -1;
 		}
 		else return 0; /* _good_ */
 	}
 }
+
 
 /* So, this then is the only routine that should know about IPv4 or v6 in future. */
 int open_connection(mpg123_string *host, mpg123_string *port)
@@ -247,7 +272,7 @@ int open_connection(mpg123_string *host, mpg123_string *port)
 	{ /* Name lookup. */
 		if (!(myhostent = gethostbyname(host->p))) return -1;
 
-		memcpy (&myaddr, myhostent->h_addr, sizeof(myaddr));
+		memcpy (&myaddr, myhostent->h_addr_list[0], sizeof(myaddr));
 		server.sin_addr.s_addr = myaddr.s_addr;
 	}
 	else  /* Just use the IP. */
@@ -259,7 +284,7 @@ int open_connection(mpg123_string *host, mpg123_string *port)
 
 	if((sock = socket(PF_INET, SOCK_STREAM, 6)) < 0)
 	{
-		error1("Cannot create socket: %s", strerror(errno));
+		error1("Cannot create socket: %s", INT123_strerror(errno));
 		return -1;
 	}
 	if(timeout_connect(sock, (struct sockaddr *)&server, sizeof(server)))
@@ -267,18 +292,20 @@ int open_connection(mpg123_string *host, mpg123_string *port)
 #else /* Host lookup and connection in a protocol independent manner. */
 	struct addrinfo hints;
 	struct addrinfo *addr, *addrlist;
-	int addrcount, sock = -1;
+	int ret, sock = -1;
 
 	if(param.verbose>1) fprintf(stderr, "Note: Attempting new-style connection to %s\n", host->p);
 	memset(&hints, 0, sizeof(struct addrinfo));
 	hints.ai_family   = AF_UNSPEC; /* We accept both IPv4 and IPv6 ... and perhaps IPv8;-) */
 	hints.ai_socktype = SOCK_STREAM;
-
-	addrcount = getaddrinfo(host->p, port->p, &hints, &addrlist);
-
-	if(addrcount <0)
+	hints.ai_flags = 0;
+#ifdef HAVE_GAI_ADDRCONFIG
+	hints.ai_flags |= AI_ADDRCONFIG; /* Only ask for addresses that we have configured interfaces for. */
+#endif
+	ret = getaddrinfo(host->p, port->p, &hints, &addrlist);
+	if(ret != 0)
 	{
-		error3("Resolving %s:%s: %s", host->p, port->p, gai_strerror(addrcount));
+		error3("Resolving %s:%s: %s", host->p, port->p, gai_strerror(ret));
 		return -1;
 	}
 
@@ -302,7 +329,7 @@ int open_connection(mpg123_string *host, mpg123_string *port)
 #endif
 	return sock; /* Hopefully, that's an open socket to talk with. */
 }
-
+#endif /* !defined (WANT_WIN32_SOCKETS) */
 #else /* NETWORK */
 
 void resolver_dummy_without_sense()
