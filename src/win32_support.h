@@ -16,7 +16,7 @@
 #include "config.h"
 #include "mpg123.h"
 
-#if defined(WIN32) && defined(HAVE_WINDOWS_H)
+#if defined(_WIN32) && defined(HAVE_WINDOWS_H)
 
 #define WIN32_LEAN_AND_MEAN 1
 #include <stdlib.h>
@@ -141,9 +141,11 @@ void win32_cmdline_free(void);
 
 #define INT123_PROGNAME(fp, argv) INT123_win32_wide_utf8(_wpgmptr, &fp, NULL)
 
-#endif /* UNICODE */
+#else /* UNICODE */
 
 #define INT123_PROGNAME(fp, argv) fp = INT123_compat_strdup(_pgmptr)
+
+#endif /* UNICODE */
 
 #endif /* WIN32_WANT_UNICODE */
 

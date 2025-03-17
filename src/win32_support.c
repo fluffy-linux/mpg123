@@ -33,7 +33,7 @@ int win32_cmdline_utf8(int argc, char *** argv, wchar_t ** argv_wide)
 
 void win32_cmdline_free(void)
 {
-	if(argv == NULL)
+	if(win32_argv == NULL)
 		win32_argc = 0;
 	for(int i=0; i<win32_argc; ++i)
 		free(win32_argv[i]);
