@@ -180,7 +180,7 @@ void set_intflag(void)
 	skip_tracks = 0;
 }
 
-#if !defined(WIN32) && !defined(GENERIC)
+#if !defined(_WIN32) && !defined(GENERIC)
 static void catch_interrupt(int sig)
 {
 	intflag = TRUE;
@@ -914,7 +914,7 @@ int play_frame(void)
 }
 
 /* Return TRUE if we should continue (second interrupt happens quickly), skipping tracks, or FALSE if we should die. */
-#if !defined(WIN32) && !defined(GENERIC)
+#if !defined(_WIN32) && !defined(GENERIC)
 int skip_or_die(struct timeval *start_time)
 {
 	/* Death is fatal right away. */
@@ -983,7 +983,7 @@ INT123_MAIN(int argc, char ** argv)
 	mpg123_pars *mp;
 	int args_utf8 = INT123_MAIN_UTF8;
 	int pl_utf8   = FALSE;
-#if !defined(WIN32) && !defined(GENERIC)
+#if !defined(_WIN32) && !defined(GENERIC)
 	struct timeval start_time;
 #endif
 	aux_out = stdout; /* Need to initialize here because stdout is not a constant?! */
@@ -1127,7 +1127,7 @@ INT123_MAIN(int argc, char ** argv)
 	/* Don't just exit() or return out...                                                                        */
 	/* ========================================================================================================= */
 
-#if !defined(WIN32) && !defined(GENERIC)
+#if !defined(_WIN32) && !defined(GENERIC)
 	if(param.remote && !param.verbose)
 		param.quiet = 1;
 #endif
@@ -1218,7 +1218,7 @@ INT123_MAIN(int argc, char ** argv)
 #endif
 
 /* make sure not Cygwin, it doesn't need it */
-#if defined(WIN32) && defined(HAVE_WINDOWS_H)
+#if defined(_WIN32) && defined(HAVE_WINDOWS_H)
 	/* argument "3" is equivalent to realtime priority class */
 	win32_set_priority( param.realtime ? 3 : param.w32_priority);
 #endif
@@ -1260,7 +1260,7 @@ INT123_MAIN(int argc, char ** argv)
 	if(param.verbose > 2)
 		fprintf(stderr, "Note: stderr terminal width: %i\n", stderr_width);
 
-#if !defined(WIN32) && !defined(GENERIC)
+#if !defined(_WIN32) && !defined(GENERIC)
 	/* Remote mode is special... but normal console and terminal-controlled operation needs to catch the SIGINT.
 	   For one it serves for track skip when not in terminal control mode.
 	   The more important use being a graceful exit, including telling the buffer process what's going on. */
@@ -1312,7 +1312,7 @@ INT123_MAIN(int argc, char ** argv)
 			// sensible playback controls. Maybe we can enforce that.
 			controlled_drain();
 			if(param.verbose > 2) fprintf(stderr, "Note: pausing %i seconds before next track.\n", param.delay);
-#ifdef WIN32
+#ifdef _WIN32
 			Sleep(param.delay*1000);
 #else
 			sleep(param.delay);
@@ -1432,7 +1432,7 @@ INT123_MAIN(int argc, char ** argv)
 #endif
 
 /* Rethink that SIGINT logic... */
-#if !defined(WIN32) && !defined(GENERIC)
+#if !defined(_WIN32) && !defined(GENERIC)
 		if(!param.term_ctrl)
 			gettimeofday (&start_time, NULL);
 #endif

@@ -15,7 +15,7 @@
 
 #include <SDL.h>
 
-#ifdef WIN32
+#ifdef _WIN32
 #include <windows.h>
 #endif
 
@@ -46,7 +46,7 @@ struct handle
    dependencies (POSIX) that the platform does not know. */
 static void ms_sleep(int milliseconds)
 {
-#ifdef WIN32
+#ifdef _WIN32
 		Sleep(milliseconds);
 #else
 		usleep(milliseconds*1000);

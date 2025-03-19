@@ -665,7 +665,7 @@ int dump_setup(struct stream *sd, mpg123_handle *mh)
 			error1("Failed to open dump file: %s\n", INT123_strerror(errno));
 			return -1;
 		}
-#ifdef WIN32
+#ifdef _WIN32
 		_setmode(dump_fd, _O_BINARY);
 #endif
 	}

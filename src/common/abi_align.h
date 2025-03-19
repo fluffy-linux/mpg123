@@ -21,7 +21,7 @@
 
 // Building any of our libs on/for Windows needs this before
 // including the main API header (define MPG123_EXPORT).
-#if defined(WIN32) && defined(DYNAMIC_BUILD)
+#if defined(_WIN32) && defined(DYNAMIC_BUILD)
 #define BUILD_MPG123_DLL
 #endif
 

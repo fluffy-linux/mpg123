@@ -1263,7 +1263,7 @@ int play_frame(void)
 	return 1;
 }
 
-#if !defined(WIN32) && !defined(GENERIC)
+#if !defined(_WIN32) && !defined(GENERIC)
 static void catch_interrupt(int sig)
 {
         intflag = TRUE;
@@ -1549,7 +1549,7 @@ INT123_MAIN(int argc, char ** argv)
 		exit(1);
 	}
 	/* Ensure cleanup before we cause too much mess. */
-#if !defined(WIN32) && !defined(GENERIC)
+#if !defined(_WIN32) && !defined(GENERIC)
 	INT123_catchsignal(SIGINT, catch_interrupt);
 	INT123_catchsignal(SIGTERM, catch_interrupt);
 #endif
@@ -1594,7 +1594,7 @@ INT123_MAIN(int argc, char ** argv)
 #endif
 
 /* make sure not Cygwin, it doesn't need it */
-#if defined(WIN32) && defined(HAVE_WINDOWS_H)
+#if defined(_WIN32) && defined(HAVE_WINDOWS_H)
 	/* argument "3" is equivalent to realtime priority class */
 	win32_set_priority(realtime ? 3 : w32_priority);
 #endif

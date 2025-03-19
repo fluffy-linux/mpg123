@@ -4,7 +4,7 @@
 - TODO: grep TODO in win32_support.[ch] and fix before merging the branch
 - mpg123-id3dump: might work on win32, too
 - Proper unicode command line arguments via wmain() on Windows, based on patch
-  by manx.
+  by manx. Also some code cleanup.
 - compat: Map strtok use to strtok_r or strtok_s (MS platforms), if possible.
   users only in control_generic and libout123 so far. Out123 itself uses mytok.
   Shall fix bug 376 (build with MSVC again).
