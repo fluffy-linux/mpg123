@@ -4,6 +4,7 @@
 #include <out123.h>
 
 #include "../compat/compat.h"
+#include "../win32_support.h"
 
 static long block_rate(long rate, double speed, double factor, off_t bi)
 {
@@ -15,7 +16,7 @@ static long block_rate(long rate, double speed, double factor, off_t bi)
 	return outrate > 0 ? outrate : 1;
 }
 
-int main(int argc, char **argv)
+INT123_MAIN(int argc, char **argv)
 {
 	int ret = 0;
 	if(argc < 7)

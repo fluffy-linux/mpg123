@@ -2,6 +2,7 @@
 #include "../compat/compat.h"
 #include "../libmpg123/dither.h"
 #include "../common/debug.h"
+#include "../win32_support.h"
 
 /* Directly include the code for testing, avoiding
    build of same object with and without libtool. */
@@ -10,7 +11,7 @@
 const char *typenames[] = { "white", "tpdf", "highpass_tpdf" };
 enum mpg123_noise_type types[] = { mpg123_white_noise, mpg123_tpdf_noise, mpg123_highpass_tpdf_noise };
 
-int main(int argc, char **argv)
+INT123_MAIN(int argc, char **argv)
 {
 	size_t i;
 	size_t count = DITHERSIZE;

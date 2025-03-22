@@ -1,6 +1,7 @@
 #include "../compat/compat.h"
 #include <mpg123.h>
 #include "../common/debug.h"
+#include "../win32_support.h"
 
 
 int work(mpg123_handle *mh, int ch, int enc)
@@ -36,7 +37,7 @@ int work(mpg123_handle *mh, int ch, int enc)
 	return 0;
 }
 
-int main(int argc, char **argv)
+INT123_MAIN(int argc, char **argv)
 {
 	int ret = 1;
 	int enc = MPG123_ENC_SIGNED_16;

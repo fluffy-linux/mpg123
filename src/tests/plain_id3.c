@@ -4,6 +4,7 @@
 #include "../compat/compat.h"
 #include <mpg123.h>
 #include "../common/debug.h"
+#include "../win32_support.h"
 
 int test_whence(const char* path, int scan_before)
 {
@@ -61,12 +62,14 @@ void print_field(const char *name, mpg123_string *sb)
 }
 
 
-int main(int argc, char **argv)
+INT123_MAIN(int argc, char **argv)
 {
 	int err;
 	int ret = 0;
 	mpg123_handle *mh;
 	mpg123_id3v2 *id3;
+
+	INT123_compat_binmode(STDOUT_FILENO, 1);
 
 	if(argc < 2)
 	{

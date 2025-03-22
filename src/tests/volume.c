@@ -3,6 +3,7 @@
 #include <math.h>
 #include <stdio.h>
 #include <stdint.h>
+#include "../win32_support.h"
 
 #define AMPTEST(name, bits, wbits, enc) \
 int name(syn123_handle *sh) \
@@ -36,7 +37,7 @@ AMPTEST(amptest_8, 8, 16, MPG123_ENC_SIGNED_8)
 AMPTEST(amptest_16, 16, 32, MPG123_ENC_SIGNED_16)
 
 
-int main()
+INT123_MAIN_VOID(void)
 {
 	int ret = 0;
 	fprintf(stderr, "create handle\n");

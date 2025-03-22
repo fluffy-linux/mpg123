@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stdio.h>
+#include "../win32_support.h"
 
 // The real code uses 64 bit numbers and hence has to emulate
 // multiplication into 128 bits. The test just replaces all
@@ -200,8 +201,10 @@ int run_test(uint8_t oversample
 }
 
 
-int main()
+INT123_MAIN(int argc, char **argv)
 {
+	(void)argc;
+	(void)argv;
 	for(int8_t inrate = 1; inrate < INT8_MAX/2; ++inrate)
 	for(int8_t outrate = 1; outrate < INT8_MAX/2; ++outrate)
 	for(uint8_t oversample = 1; oversample <= 2; ++oversample)

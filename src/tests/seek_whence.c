@@ -2,6 +2,7 @@
 #include "../compat/compat.h"
 #include <mpg123.h>
 #include "../common/debug.h"
+#include "../win32_support.h"
 
 int test_whence(const char* path, int scan_before)
 {
@@ -34,7 +35,7 @@ int test_whence(const char* path, int scan_before)
 }
 
 
-int main(int argc, char **argv)
+INT123_MAIN(int argc, char **argv)
 {
 	int err = 0, errsum = 0;
 	if(argc < 2)

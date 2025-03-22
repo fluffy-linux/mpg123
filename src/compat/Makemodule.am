@@ -8,6 +8,9 @@ src_compat_libcompat_la_SOURCES = \
   src/compat/wpathconv.h \
   src/compat/compat.h
 
+src_compat_libcompat_la_LIBADD = \
+  @COMPAT_LIBS@
+
 # A smaller one for the output modules. Do not want to grow them
 # unnecessarily with unused code.
 src_compat_libcompat_str_la_SOURCES = \

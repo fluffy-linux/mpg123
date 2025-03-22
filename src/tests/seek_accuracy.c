@@ -14,6 +14,7 @@
 #include <fcntl.h>
 #include "mpg123.h"
 #include "../compat/compat.h"
+#include "../win32_support.h"
 
 #define SAMPLES 187
 /* Cannot use the const value as fixed array size:-( */
@@ -37,7 +38,7 @@ size_t first_sample_errs = 0;
 
 int check_seeking(size_t *errs);
 
-int main(int argc, char **argv)
+INT123_MAIN(int argc, char **argv)
 {
 	int ret = 0;
 	size_t errs[2] = {0, 0};

@@ -5,6 +5,7 @@
 #define SYN123_PORTABLE_API
 #include "config.h"
 #include <syn123.h>
+#include "../win32_support.h"
 
 #include <inttypes.h>
 
@@ -26,7 +27,7 @@ const long brate = 48000;
 const synoff ins = 12637;
 const synoff outs = 75822;
 
-int main()
+INT123_MAIN_VOID(void)
 {
 #ifdef SYN123_PORTABLE_API
 	synoff outs2 = syn123_resample_total64(arate,brate,ins);

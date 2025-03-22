@@ -11,6 +11,7 @@
 #include "config.h"
 #include <mpg123.h>
 #include "../compat/compat.h"
+#include "../win32_support.h"
 
 #include "testtext.h"
 
@@ -63,7 +64,7 @@ int check_string(const char* name, enum mpg123_text_encoding enc, const unsigned
 
 /* We test: latin1, cp1252, utf8 and all of utf16be/le with and without BOM.
    Everything should succeed -- except utf16le without BOM. */
-int main()
+INT123_MAIN(int argc, char **argv)
 {
 	int ret = 0;
 	mpg123_string trans_utf16le;

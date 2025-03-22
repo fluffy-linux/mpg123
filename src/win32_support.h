@@ -135,6 +135,14 @@ void win32_cmdline_free(void);
 	} \
 	static int realmain(ARGC, ARGV)
 
+// Even if we are not interested in any args at all, the entry point
+// needs to be wmain with the unicode compiler switch. Also, as compilers
+// like to complain about unused variables, include this void variant.
+// An alterative would be the (void)argv hack. Note that the macro argument
+// should literally be 'void'. It is nonsensical, but keeps the right feel.
+#define INT123_MAIN_VOID(void) \
+	int wmain(void)
+
 #define INT123_MAIN_UTF8 TRUE
 
 #define INT123_EARLY_EXIT win32_cmdline_free();
@@ -198,6 +206,10 @@ mpg123_ssize_t win32_fifo_read(void *buf, size_t nbyte);
 #ifndef INT123_MAIN
 #define INT123_MAIN(ARGC, ARGV) \
 	int main(ARGC, ARGV)
+#endif
+#ifndef INT123_MAIN_VOID
+#define INT123_MAIN_VOID(void) \
+	int main(void)
 #endif
 #ifndef INT123_EARLY_EXIT
 #define INT123_EARLY_EXIT
