@@ -33,6 +33,9 @@
 #include <ws2tcpip.h>
 #endif
 
+// Needed for error message in wmain.
+#include "common/debug.h"
+
 #if defined (WANT_WIN32_SOCKETS) /*conflict with gethostname and select in select.h and unistd.h */
 /* 
 Note: Do not treat return values as valid file/socket handles, they only indicate success/failure.
