@@ -4,6 +4,17 @@
 
 #ifdef WANT_WIN32_UNICODE
 
+#include <stddef.h>
+
+#if defined(__MINGW32__) || defined(__MINGW64__)
+/* Enable wildcard expansion for MinGW-w64. See
+ * <https://github.com/mingw-w64/mingw-w64/blob/850703ae46e1971c5789fa1bdd802fb9692c41c9/mingw-w64-crt/crt/wildcard.c#L1-L32>.
+ */
+int _dowildcard = -1; /* enabled: -1 */
+//int _dowildcard = 0; /* disabled: 0 */
+/* toolchain default: symbol not provided */
+#endif
+
 static int    win32_argc = 0;
 static char **win32_argv = NULL;
 
