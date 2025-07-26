@@ -1,3 +1,10 @@
+1.32.11
+-------
+- mpg123:
+-- Replace usage of signal() in terminal code with our sigaction() wrapper
+   to fix repeated handling for --sigusr1 and --sigusr2, which got subtly
+   broken on Linux + glibc by a feature test macro change in mpg123 1.31.
+
 1.32.10
 ------
 - scripts/tag_lyrics.py: fix for python3 (thanks to cclauss,
