@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 set -e
 set -x
 sweep="$srcdir/src/tests/sweep.mp3"

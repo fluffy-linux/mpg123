@@ -1,4 +1,4 @@
-#!/usr/bin/perl
+#!/sw/perl/bin/perl
 
 use File::Basename qw(dirname);
 use File::Spec::Functions qw(abs2rel);

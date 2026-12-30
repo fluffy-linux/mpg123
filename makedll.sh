@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 if test -e Makefile; then
 	make clean
 fi

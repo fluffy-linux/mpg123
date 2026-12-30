@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/sw/bash/bin/bash
 # test if build of supported modules works when linking in fixed one
 modlist=$(./configure | perl -ne 'print $1 if /Detected audio support \.*\s*(.*)$/')
 errsum=0

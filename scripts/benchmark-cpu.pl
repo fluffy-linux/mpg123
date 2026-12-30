@@ -1,4 +1,4 @@
-#!/usr/bin/perl
+#!/sw/perl/bin/perl
 #
 # benchmark-cpu.pl: benchmark CPU optimizations of mpg123
 #

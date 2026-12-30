@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # This gives a view at the scaling of resampling runtime with channel count.
 # The tested resampling mode involves 2X upsampling, lowpass, and interpolation.

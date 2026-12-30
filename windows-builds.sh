@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 # A dirty script to create some windows binaries (shared, static, debug, ...) using the MSYS environment.
 

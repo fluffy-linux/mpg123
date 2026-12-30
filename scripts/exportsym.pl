@@ -1,4 +1,4 @@
-#!/usr/bin/perl
+#!/sw/perl/bin/perl
 print STDERR "I am filtering the EXPORT symbols out of some header you give me to STDIN.\n";
 while(<STDIN>)
 {

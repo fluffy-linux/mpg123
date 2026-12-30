@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/sw/python/bin/python3
 # -*- coding: utf-8 -*-
  
 # needs mutagen
