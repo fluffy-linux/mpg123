@@ -30,7 +30,9 @@ TESTS =
 XFAIL_TESTS =
 check_PROGRAMS =
 
-AM_CPPFLAGS = -DPKGLIBDIR="\"$(pkglibdir)\""
+# Where the output modules are found: with a `*', in several packages.
+moduledirs = $(pkglibdir)
+AM_CPPFLAGS = -DPKGLIBDIR="\"$(moduledirs)\""
 AM_CPPFLAGS += $(LTDLINCL)
 
 # Central place defining the mpg123 libraries to be used. You could

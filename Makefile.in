@@ -2207,7 +2207,9 @@ XFAIL_TESTS = $(am__append_3)
 # Include Make modules from subdirectories.
 
 # Always use our set of API headers.
-AM_CPPFLAGS = -DPKGLIBDIR="\"$(pkglibdir)\"" $(LTDLINCL) \
+# Where the output modules are found: with a `*', in several packages.
+moduledirs = $(pkglibdir)
+AM_CPPFLAGS = -DPKGLIBDIR="\"$(moduledirs)\"" $(LTDLINCL) \
 	-I$(top_srcdir)/src/include
 
 # Central place defining the mpg123 libraries to be used. You could

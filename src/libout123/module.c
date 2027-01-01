@@ -13,6 +13,7 @@
 #include "stringlists.h"
 #include "../compat/compat.h"
 #include <errno.h>
+#include <glob.h>
 
 #include "module.h"
 #include "../common/debug.h"
@@ -24,17 +25,23 @@
 #define MODULE_SYMBOL_PREFIX "mpg123_"
 #define MODULE_SYMBOL_SUFFIX "_module_info"
 
-/* Windows code can convert these from UTF-8 (or ASCII, does not matter)
+/* Where the programs of a build tree find them. An installed program looks in
+   PKGLIBDIR, which can be more than its own package's directory.
+   Windows code can convert these from UTF-8 (or ASCII, does not matter)
    to wide and then replace / by \. No need to define another list. */
 static const char* modulesearch[] =
 {
-	 "../lib/mpg123"
-	,"plugins"
+	 "plugins"
 	,"libout123/modules/.libs"
 	,"libout123/modules"
 	,"../libout123/modules/.libs"
 	,"../libout123/modules"
 };
+
+/* With GLOB_PATHS (Fluffy's glibc) the matches come from its index. */
+#ifndef GLOB_PATHS
+#define GLOB_PATHS 0
+#endif
 
 static char *get_module_dir(int verbose, const char* bindir)
 {
@@ -46,10 +53,7 @@ static char *get_module_dir(int verbose, const char* bindir)
 	{
 		if(verbose > 1)
 			fprintf(stderr, "Trying module directory from environment: %s\n", defaultdir);
-		if(INT123_compat_isdir(defaultdir))
-			moddir = defaultdir;
-		else
-			free(defaultdir);
+		moddir = defaultdir;
 	}
 	else
 	{
@@ -76,18 +80,33 @@ static char *get_module_dir(int verbose, const char* bindir)
 		}
 		if(!moddir) /* Resort to installation prefix. */
 		{
-			if(INT123_compat_isdir(PKGLIBDIR))
-			{
-				if(verbose > 1)
-					fprintf(stderr, "Using default module dir: %s\n", PKGLIBDIR);
-				moddir = INT123_compat_strdup(PKGLIBDIR);
-			}
+			if(verbose > 1)
+				fprintf(stderr, "Using default module dir: %s\n", PKGLIBDIR);
+			moddir = INT123_compat_strdup(PKGLIBDIR);
 		}
 	}
 
 	if(verbose > 1)
 		fprintf(stderr, "Module dir: %s\n", moddir != NULL ? moddir : "<nil>");
 	return moddir;
+}
+
+/* The directories with modules, at least one, or an error (-1).  The module
+   directory can have `*' for a component, so that modules can come from several
+   packages. */
+static int get_module_dirs(int verbose, const char *bindir, glob_t *dirs)
+{
+	char *moddir = get_module_dir(verbose, bindir);
+	int ret = moddir ? glob(moddir, GLOB_PATHS|GLOB_ONLYDIR, NULL, dirs) : -1;
+
+	free(moddir);
+	if(ret)
+	{
+		if(verbose > -1)
+			error("Failure getting module directory! (Perhaps set MPG123_MODDIR?)");
+		return -1;
+	}
+	return 0;
 }
 
 /* Open a module in given directory. */
@@ -175,19 +194,18 @@ mpg123_module_t* INT123_open_module( const char* type, const char* name, int ver
 ,	const char* bindir )
 {
 	mpg123_module_t *module = NULL;
-	char *moddir  = NULL;
+	glob_t dirs;
+	size_t i;
 
-	moddir = get_module_dir(verbose, bindir);
-	if(!moddir)
-	{
-		if(verbose > -1)
-			error("Failure getting module directory! (Perhaps set MPG123_MODDIR?)");
+	if(get_module_dirs(verbose, bindir, &dirs))
 		return NULL;
-	}
 
-	module = open_module_here(moddir, type, name, verbose);
+	/* The first directory that has it; the last one says that none has. */
+	for(i=0; i<dirs.gl_pathc && !module; ++i)
+		module = open_module_here( dirs.gl_pathv[i], type, name
+		,	i+1 < dirs.gl_pathc ? -1 : verbose );
 
-	free(moddir);
+	globfree(&dirs);
 	return module;
 }
 
@@ -196,26 +214,13 @@ void INT123_close_module( mpg123_module_t* module, int verbose )
 	INT123_compat_dlclose(module->handle);
 }
 
-int INT123_list_modules( const char *type, char ***names, char ***descr, int verbose
-,	const char* bindir )
+/* Add a directory's modules to the lists. */
+static void list_modules_here( const char *moddir, const char *type
+,	char ***names, char ***descr, int *count, int verbose )
 {
-	char *moddir  = NULL;
-	int count = 0;
 	struct compat_dir *dir;
 	char *filename;
 
-	debug1("verbose:%i", verbose);
-
-	*names = NULL;
-	*descr = NULL;
-
-	moddir = get_module_dir(verbose, bindir);
-	if(moddir == NULL)
-	{
-		if(verbose > -1)
-			error("Failure getting module directory! (Perhaps set MPG123_MODDIR?)");
-		return -1;
-	}
 	debug1("module dir: %s", moddir);
 
 	/* Open the module directory */
@@ -224,8 +229,7 @@ int INT123_list_modules( const char *type, char ***names, char ***descr, int ver
 		if(verbose > -1)
 			error2("Failed to open the module directory (%s): %s\n"
 			,	moddir, INT123_strerror(errno));
-		free(moddir);
-		return -1;
+		return;
 	}
 
 	while((filename=INT123_compat_nextfile(dir)))
@@ -286,7 +290,7 @@ int INT123_list_modules( const char *type, char ***names, char ***descr, int ver
 		if((module=open_module_here(moddir, module_type, module_name, verbose)))
 		{
 			if( INT123_stringlists_add( names, descr
-			,	module->name, module->description, &count) )
+			,	module->name, module->description, count) )
 				if(verbose > -1)
 					error("OOM");
 			/* Close the module again */
@@ -296,6 +300,27 @@ list_modules_continue:
 		free(filename);
 	}
 	INT123_compat_dirclose(dir);
+}
+
+int INT123_list_modules( const char *type, char ***names, char ***descr, int verbose
+,	const char* bindir )
+{
+	int count = 0;
+	glob_t dirs;
+	size_t i;
+
+	debug1("verbose:%i", verbose);
+
+	*names = NULL;
+	*descr = NULL;
+
+	if(get_module_dirs(verbose, bindir, &dirs))
+		return -1;
+
+	for(i=0; i<dirs.gl_pathc; ++i)
+		list_modules_here(dirs.gl_pathv[i], type, names, descr, &count, verbose);
+
+	globfree(&dirs);
 	return count;
 }
 
